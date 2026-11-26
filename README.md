@@ -1,144 +1,312 @@
+
 # TechCare AI
 
-**Bilingual Voice & Text Sales and Customer Support Agent for an Electronics Store**
+**Bilingual AI Sales & Customer Support Assistant — Text + Browser Voice for a Fictional Electronics Store**
 
-> **Project status:** Planning & initial setup  
+> **Status:** Planning & data collection (Week 1) — no working application is claimed yet  
 > **Training:** ProGineer Technologies — AI Training Program  
-> **Project duration:** 6 weeks · 18 project workdays  
-> **Scope:** One fictional electronics store using synthetic business data
+> **Team:** 3 members  
+> **Timeline:** 6 weeks · 18 planned project workdays (2 on-site + 1 independent day/week)  
+> **Last updated:** 2026-11-26
 
-TechCare AI is a proposed AI-powered customer support prototype that will allow customers to interact with a fictional electronics store through **text chat** or a **simulated voice call in the browser**. Both interfaces will use the **same AI agent and backend** to answer questions, retrieve store knowledge, search the product catalog, and handle confirmed repair requests.
+TechCare AI is an end-to-end training prototype for **one fictional electronics store serving customers in Palestine**. Customers will be able to ask questions through **text chat** or a **push-to-talk voice interface in the browser**, using the **same AI agent and backend** for both channels.
 
-The goal is to build and evaluate an **end-to-end training prototype**, not a live telephone service or a production e-commerce platform.
+The assistant is planned to help customers find electronics, distinguish between product variants, retrieve store policies with citations, and submit repair bookings **only after explicit confirmation**. The team will evaluate how reliably it performs these actions in Arabic, English, and mixed-language requests.
 
-## Key capabilities (planned MVP)
+**This is not a real retailer, a live telephone service, or a production e-commerce platform.**
 
-- **Text chatbot:** Multi-turn customer conversations with session context.
-- **Browser-based voice assistant:** Push-to-talk audio via Speech-to-Text (STT) → AI agent → Text-to-Speech (TTS), with a text fallback.
-- **Product lookup:** Search a seeded catalog by brand, category, model, specifications, and budget; check prices and stock via validated database tools.
-- **RAG knowledge retrieval:** Answer questions about fictional store policies, FAQs, warranties, and service rules using source-linked passages.
-- **Repair requests:** Check available slots, collect necessary details, request explicit confirmation, and persist the request safely.
-- **Staff view:** Review repair requests, unresolved support tickets, and concise session summaries.
-- **Evaluation:** Test retrieval accuracy, factual correctness, tool use, speech quality, reliability, and latency.
+## Contents
 
-### Out of scope for the six-week MVP
+- [Project goals](#project-goals)
+- [MVP scope](#mvp-scope)
+- [System architecture](#system-architecture)
+- [Data strategy](#data-strategy)
+- [Agent safety and reliability](#agent-safety-and-reliability)
+- [Technology choices](#technology-choices)
+- [Evaluation strategy](#evaluation-strategy)
+- [Six-week roadmap](#six-week-roadmap)
+- [Team collaboration](#team-collaboration)
+- [Repository structure](#repository-structure)
+- [Getting started](#getting-started)
+- [Privacy, licensing and disclosure](#privacy-licensing-and-disclosure)
+- [Open decisions](#open-decisions)
+- [Documentation and references](#documentation-and-references)
 
-Real incoming telephone calls (including Twilio/PSTN), full e-commerce checkout, multi-store SaaS, training a foundation model from scratch, and a full CRM are **not** part of the planned MVP. Product reservations, advanced comparisons, and real-time interruption handling are optional stretch goals.
+## Project goals
 
-## Proposed architecture
+1. Build a **shared AI core** for bilingual text and browser-based voice interactions.
+2. Answer product questions using **verified catalog data**, not guessed specifications or prices.
+3. Retrieve approved store FAQ, warranty, return and repair-policy passages using **RAG with source IDs**.
+4. Support **safe repair-booking workflows** backed by validated database tools.
+5. Produce a usable **staff-facing view** for repair requests, unresolved tickets and key interaction summaries.
+6. Measure factual correctness, retrieval quality, business-action reliability and speech usability.
+
+## MVP scope
+
+All capabilities below are **planned**, not implemented.
+
+| Committed MVP | Optional if time allows | Out of scope |
+| --- | --- | --- |
+| Multi-turn Arabic/English text chat | Streaming speech and interruptions | Real telephone calls, Twilio or PSTN |
+| Browser push-to-talk: STT → agent → TTS | Product reservations | Online checkout or payments |
+| Product search, filters and variant clarification | Advanced product ranking/comparison | Multi-store SaaS or full CRM |
+| Basic rule-based product suggestions grounded in catalog specs | RAG reranking and caching | Training an LLM from scratch |
+| RAG answers for approved FAQ/warranty/return/repair documents | Extended analytics dashboard | Image-based hardware diagnosis |
+| Repair-slot lookup and confirmed booking | Reschedule/cancel workflows | Autonomous technician dispatch |
+| Human-handoff ticket and lightweight staff view | Rich reporting | Voice emotion detection |
+
+**Fallback:** The text assistant must work independently if a speech provider is unavailable or unsuitable for Palestinian Arabic.
+
+## System architecture
+
+The input channels converge on one backend. **Structured, changing facts** come from database tools; **policy prose** comes from RAG. Agent output is checked before presentation.
 
 ```mermaid
 flowchart TD
-    A[Text Chat] --> C[FastAPI Backend]
-    B[Browser Voice: STT / TTS] --> C
-    C --> D[LangGraph AI Agent]
-    D --> E[RAG Retrieval]
-    D --> F[Validated Business Tools]
-    E --> G[Vector Index: Policies & FAQs]
-    F --> H[(MySQL: Catalog, Stock & Repairs)]
-    D --> I[Grounded Response]
-    I --> A
-    I --> B
+    TXT[Text Chat] --> N[Input Normalizer]
+    MIC[Browser Microphone] --> STT[Speech-to-Text]
+    STT --> N
+    N --> API[FastAPI + LangGraph Agent]
+    API <--> STATE[(Conversation State)]
+    API --> DB[Validated Business Tools]
+    DB --> MYSQL[(MySQL: Catalog, Reference Prices, Demo Stock, Repair Slots)]
+    API --> RAG[RAG Retrieval]
+    RAG --> VECTOR[(Vector Index: Approved Store Policies)]
+    API --> HANDOFF[Staff Handoff Ticket]
+    DB --> CHECK[Grounded Answer Checks]
+    RAG --> CHECK
+    CHECK --> TEXT[Text Response + Source IDs]
+    TEXT --> CHAT[Customer UI]
+    TEXT --> TTS[Text-to-Speech]
+    TTS --> AUDIO[Browser Audio Reply]
+    HANDOFF --> STAFF[Staff View]
 ```
 
-**Source-of-truth rule:** Product prices, stock levels, and available repair slots come from database tools, **not generated guesses**. Warranty and policy answers must be grounded in the approved knowledge base. Write actions require validation and explicit user confirmation.
+### Core responsibilities
 
-## Proposed tech stack
-
-| Layer | Proposed technology |
+| Component | Planned responsibility |
 | --- | --- |
-| Language | Python |
-| Backend and validation | FastAPI + Pydantic |
-| Agent orchestration | LangGraph |
-| LLM | Groq-hosted model (to be validated) |
-| Structured data | MySQL |
-| RAG | Multilingual embeddings + Chroma or FAISS |
-| Voice | STT + TTS providers, selected after feasibility tests |
-| Frontend | React/Next.js or a minimal Streamlit interface |
-| Testing and tracing | pytest; LangSmith optional |
+| **Input normalizer** | Normalize Arabic-Indic digits, common Arabic spelling variants, and Arabic/English/Arabizi product aliases without changing model identifiers. |
+| **Agent and router** | Maintain conversation context; direct clear database actions to validated tools and use the LLM where language understanding is needed. |
+| **Catalog tools** | Retrieve exact product records, specs, variants, documented market prices and demo stock; never execute LLM-generated SQL. |
+| **RAG** | Retrieve approved FAQ, warranty, return and repair passages with source IDs. |
+| **Booking tools** | Check slot availability, collect minimal details, request confirmation, and write a booking transaction safely. |
+| **Answer checks** | Verify factual claims against returned tools and retrieved policy sources; otherwise correct, qualify or decline the unsupported claim. |
+| **Handoff and staff view** | Create a ticket for unresolved requests and show requests, status, summaries and diagnostic events. |
+| **Speech adapters** | Swap STT/TTS providers without changing the business logic; show text even when audio fails. |
 
-> Technology and provider choices are provisional until initial feasibility tests, particularly for Arabic/English speech quality, tool calling, latency, and cost.
+**Variants matter:** If a customer asks for a product with multiple storage/RAM variants, the agent must distinguish the exact SKUs rather than silently choosing one.
 
 ## Data strategy
 
-The prototype will use **one fictional store**, with real-world-inspired electronics models where licensing and source verification permit, but **synthetic prices, inventory, customers, and bookings**.
+### Confirmed catalog decisions
 
-| Data asset | Initial plan | Use |
+The team will assemble **40 real product listings or variants advertised by Palestine-based electronics retailers**, across exactly four categories:
+
+| Category | Target records |
+| --- | ---: |
+| Laptops | **16** |
+| Smartphones | **10** |
+| Tablets | **6** |
+| Accessories | **8** |
+| **Total** | **40** |
+
+**Real and verifiable:** Brand, model/variant, core specifications and locally advertised prices must come from traceable sources. For each record, preserve the **local retailer product URL, retailer name, currency, quoted price, check date, verification status**, and a manufacturer specification link where available. No missing spec or price may be fabricated.
+
+**Price distinction:** A locally advertised price is a **dated retailer reference price**, *not* a live or guaranteed price from TechCare. The interface and database must label it accordingly; no claim of real-time price accuracy is made. If a price is not publicly verifiable, store `unknown`/null and mark that record incomplete for price-based demos rather than inventing a value.
+
+**Inventory distinction:** TechCare has no real inventory. Any stock quantity used to exercise search and booking logic is **clearly labeled demo/synthetic inventory**. A retailer listing does not establish live stock at either store.
+
+**Other synthetic business data:** Repair slots, bookings, customers and TechCare-specific policy terms will be created for the fictional prototype. They are never presented as actual retailer records.
+
+### Candidate product sources
+
+- [Blue Tech](https://www.bluetech.ps/)
+- [Cobra Shop](https://www.cobrashop.ps/shop/category/pc-world/laptops)
+- [BCI Tech Palestine](https://ps.bcitechstore.com/)
+- [Office One](https://www.officeone.ps/t-en)
+- [AtoZ / Abu Zahra Electronics](https://www.atoz.ps/) — candidate source; product-page access must be checked
+- Manufacturer documentation for each **exact model or variant**, such as [Lenovo PSREF](https://psref.lenovo.com/)
+
+Retailer pages are **discovery and price-evidence sources**, not permission for bulk scraping, image reuse or redistribution. Document reuse rights and provide attribution where appropriate.
+
+### Catalog design principles
+
+Store products as structured records with identifiers and provenance. Candidate fields include:
+
+- `product_id`, `model_group_id`, `category`, `brand`, `model`, `variant`, `display_name`
+- `cpu`, `ram_gb`, `storage_gb`, category-specific `specs` (JSON), and aliases for search
+- `reference_price`, `reference_currency`, `retailer_name`, `retailer_url`, `price_checked_on`
+- `demo_stock_quantity`, explicitly flagged as synthetic
+- `manufacturer_spec_url`, `verification_status`, `specs_checked_on`, `usage_notes`
+
+Final schema and required fields will be agreed before import. **Only verified catalog records should become the trusted basis for agent answers.**
+
+### RAG knowledge base
+
+Plan approximately **10–20 curated passages** initially, with a `source_id`, title, version and update date. Planned files:
+
+```text
+data/knowledge_base/
+├── store_faq.md
+├── warranty_policy.md
+├── returns_policy.md
+├── repair_services.md
+└── safe_troubleshooting.md
+```
+
+These are **fictional TechCare store policies** for the training scenario. They must not be represented as real manufacturer warranties or existing retailers' terms.
+
+### Evaluation and voice data
+
+- Arabic, English, Palestinian colloquial Arabic, mixed-language product names, numeric budgets and ambiguous variants will be represented in the test cases.
+- **The final number of test scenarios is not yet decided.** Begin with a compact reviewed set, then expand once the API/tools and success criteria are stable.
+- **The final number of recorded voice samples is not yet decided.** Start with a small consented STT/TTS feasibility set and use its results to determine the needed coverage.
+- Public speech datasets (for example, Common Voice Arabic) may help as additional benchmarks, but **cannot replace testing the target dialect and product names**.
+- Private recordings and contact details must not be committed to the public repository.
+
+See [`docs/data-sources.md`](docs/data-sources.md) for detailed collection rules. **That document also needs to be updated to reflect real sourced prices instead of its earlier synthetic-price plan.**
+
+## Agent safety and reliability
+
+These are engineering requirements, to be validated with tests:
+
+1. **No fabricated business facts:** Product specifications, retailer reference prices, demo stock and bookable slots come only from verified data or validated tool results.
+2. **No arbitrary SQL from the LLM:** Business tools accept typed, validated arguments and perform parameterized queries.
+3. **Grounded policy replies:** Warranty, returns and service claims cite approved RAG passage IDs; the agent abstains or escalates when sources are insufficient.
+4. **Explicit booking confirmation:** Show the proposed device, issue, slot and contact details before any write. A change invalidates prior confirmation.
+5. **Safe booking transactions:** Prevent double-booking through a guarded database update/transaction and prevent duplicate submissions with an idempotency key.
+6. **Variant clarification:** Ask a targeted question when multiple SKUs match; do not attach a price to the wrong variant.
+7. **Handoff on failure:** Provide a staff ticket path for unsupported requests, repeated ambiguity, failed tools or user requests for a human.
+8. **Prompt-injection resilience:** Treat user text, transcripts, product descriptions and retrieved passages as untrusted inputs, not system instructions.
+9. **Traceability:** Record tool outcomes, errors and latency without logging secrets or unnecessary personal data.
+
+## Technology choices
+
+| Layer | Planned choice | Decision state |
 | --- | --- | --- |
-| Product catalog | ~20–30 curated electronics products | MySQL product search and factual responses |
-| Store knowledge | ~10–20 FAQ, warranty, and service-policy passages | RAG retrieval and citations |
-| Repair availability | Synthetic appointment slots | Booking workflow and edge-case testing |
-| Evaluation utterances | ~60–100 Arabic/English annotated examples | Intent, factual, tool, and speech evaluation |
-| Speech resources | Common Voice Arabic (candidate) plus consented task-specific recordings | ASR testing; not assumed to cover Palestinian Arabic |
+| Language | Python | Agreed |
+| Backend / validation | FastAPI + Pydantic | Agreed |
+| Agent orchestration | LangGraph | Agreed |
+| Structured data | MySQL | Agreed |
+| RAG | Multilingual embeddings + Chroma (or equivalent vector store) | Planned; retrieval approach measured |
+| LLM | Groq-hosted model or Gemini Flash | **Provider pending tool-call testing** |
+| STT | Whisper-based baseline; evaluate suitable alternatives | **Pending Arabic/dialect testing** |
+| TTS | Evaluate Arabic-capable provider(s) | **Pending listening/latency testing** |
+| Frontend | Streamlit or React | **Team decision pending** |
+| Testing | pytest, fake-provider tests, integration/evaluation suites | Planned |
+| Observability | Internal event logs; optional LangSmith | Planned |
 
-Data provenance and licensing will be documented in [`docs/data-sources.md`](docs/data-sources.md). No real customer personal information is required.
+Provider availability, pricing, model limits and language support must be **checked at implementation time** rather than treated as permanent facts.
+
+## Evaluation strategy
+
+The team will test **system behavior**, not just whether responses sound plausible:
+
+| Area | What to measure |
+| --- | --- |
+| **Product facts** | Correct SKU/variant, exact agreement with recorded reference-price data and demo inventory |
+| **Recommendations** | Whether selected products meet the requested category, budget and verified specification constraints |
+| **RAG** | Recall@3 and whether policy claims cite the correct passage; correct behavior on unanswerable questions |
+| **Booking** | Confirmation before writes, correct slot selection, duplicate prevention and concurrent-booking safety |
+| **Speech** | WER/CER on consented recordings, recognition of product names/numbers and end-to-end latency |
+| **Robustness** | Missing prices/specs, unavailable slots, ambiguous requests, API errors, rate limits and prompt injection |
+| **Usability** | Whether a tester can complete representative text and voice journeys |
+
+A **small, independent test set** will be maintained apart from prompt examples. The team may compare a plain LLM, RAG-only, agent-with-tools, and the full validated system where feasible. **No accuracy targets or benchmark results are claimed as achieved.**
 
 ## Six-week roadmap
 
-| Week | Focus | Milestone |
+| Week | Focus | Intended outcome |
 | --- | --- | --- |
-| **1** | Requirements, architecture, dataset planning, speech feasibility | Approved scope and initial STT/TTS experiment |
-| **2** | MySQL schema, FastAPI, validated business tools | Seeded database and tested business API |
-| **3** | LangGraph agent, Groq integration, text UI | End-to-end text agent with confirmed repair flow |
-| **4** | RAG, embeddings, citations, safe fallback | Tested warranty/FAQ retrieval |
-| **5** | Browser voice, Arabic/English scenarios | Voice input and output through the shared agent |
-| **6** | Staff view, QA, evaluation, deployment and docs | Mentor-accessible demonstration and evaluation report |
+| **1 — Define** | Consolidate decisions, verify catalog sources, draft schema/contracts, run early Arabic STT/TTS tests | Shared scope, data rules and evidence-based voice direction |
+| **2 — Foundation** | Import verified product records, seed clearly labeled demo stock/repair slots, build MySQL tools and API tests | Queryable catalog and validated business actions |
+| **3 — Agent + Text** | LangGraph orchestration, conversation state, variant clarification, safe booking and text UI | Tested end-to-end text scenario |
+| **4 — RAG + Handoff** | Curate store-policy passages, retrieval/citations, abstention and staff tickets | Grounded policy answers and escalation |
+| **5 — Voice + Integration** | Browser push-to-talk, STT/TTS integration, Arabic/English testing and text fallback | Same agent usable through voice and text |
+| **6 — Validate + Deliver** | Staff view, regression tests, metrics, demo preparation, deployment/documentation as feasible | Reproducible mentor demo and evaluation report |
 
-**Working cadence:** Two on-site training days and one independent project day per week. Weekly scope may be adjusted based on results from early voice and agent tests.
+**Delivery principle:** Prioritize a reliable text/product/repair flow before advanced ranking, analytics or real-time voice effects. Scope and dates may be adjusted after Week 1 feasibility checks.
 
-## Quality and evaluation
+## Team collaboration
 
-The team plans to assess:
+**Three team members** will collaborate across three workstreams. Owners are deliberately unassigned until the team agrees on responsibilities.
 
-- **RAG:** Recall@3 for annotated FAQ/warranty queries; citation correctness.
-- **Structured facts:** Exact match of retrieved prices and stock against seeded MySQL records.
-- **Business actions:** Correct confirmed repair requests, no unconfirmed writes, and duplicate prevention.
-- **Speech:** Word/character error rates on curated Arabic/English utterances, and response latency.
-- **Reliability:** Missing information, unavailable products or slots, API failures, prompt injection, and recovery paths.
+| Workstream | Primary responsibility | Owner |
+| --- | --- | --- |
+| **A — AI, RAG & evaluation** | Agent logic, retrieval, normalization, grounded answers and tests | TBD |
+| **B — Backend, database & actions** | Schema, catalog ingest, business tools, booking integrity and backend APIs | TBD |
+| **C — Frontend, voice & integration** | Chat UI, browser voice, provider adapters, usability and demo integration | TBD |
 
-Proposed project targets are **goals, not achieved results**. The baseline evaluation will inform any adjustments.
+**Git workflow:** Implement features on short-lived branches, open pull requests, and review changes before merging to `main`. Shared contracts and data definitions should be agreed together. **A GitHub Project Board is not required.**
 
-## Repository organization
+## Repository structure
 
-The repository is being initialized. Planned organization:
+The following is the **target structure**; some directories/files do not exist yet:
 
 ```text
 TechCare-AI/
 ├── README.md
+├── .gitignore
+├── .env.example                 # planned: names only, no secrets
 ├── docs/
-│   ├── TechCare_AI_Project_Proposal.pdf
+│   ├── TechCare_AI_Project_Proposal_Final.pdf
 │   ├── data-sources.md
-│   └── architecture/                 # planned
-├── data/                             # planned
-│   ├── catalog/
-│   ├── knowledge_base/
-│   └── evaluation/
-├── backend/                          # planned
-├── frontend/                         # planned
-└── tests/                            # planned
+│   └── architecture/            # planned
+├── data/
+│   ├── catalog/                 # product candidates and verified seeds
+│   ├── knowledge_base/          # fictional policies and FAQs
+│   └── evaluation/              # test cases, no private recordings
+├── backend/                     # FastAPI, agent, tools, RAG, speech
+├── frontend/                    # browser chat and voice UI
+├── scripts/                     # ingestion and demo setup
+└── tests/                       # offline, integration and live tests
 ```
 
 ## Getting started
 
-**Implementation is not available yet.** The project is currently in the planning and repository-setup stage. Installation commands and runnable examples will be added as the backend and frontend are created.
-
-To get a local copy of the planning repository:
+**The application is not runnable yet.** Until the first implementation milestone, the repository contains planning documents and evolving data assets.
 
 ```bash
 git clone https://github.com/nadeenJaber509/TechCare-AI.git
 cd TechCare-AI
 ```
 
-Do not commit `.env` files, API keys, or private voice recordings. Once the application is implemented, this section will include its tested Python environment, database setup, and run commands.
+Verified environment setup, database seeding and run commands will be documented **after they are implemented and tested**.
 
-## Project proposal
+## Privacy, licensing and disclosure
 
-See [TechCare AI Project Proposal](docs/TechCare_AI_Project_Proposal_Final.pdf) for the approved *proposed* scope, architecture, milestones, and evaluation plan.
+- The assistant must clearly identify itself as **AI** to users.
+- TechCare is fictional; **retailer reference prices are historical/source-linked observations**, not a real TechCare offer or live inventory promise.
+- Use only permitted product imagery and text; record provenance and licensing before republication.
+- Use consented test audio; keep private voice samples and personal data outside the public repository.
+- Keep secrets in environment variables; commit `.env.example` **without values**, never `.env`, API keys or passwords.
+- Avoid sending real personal recordings or customer details to external model providers without an appropriate privacy review and consent.
 
-## Team and contributions
+## Open decisions
 
-Developed as a collaborative AI training project at **ProGineer Technologies**. Team members will contribute through feature branches, pull requests, and code review.
+| Topic | Current state |
+| --- | --- |
+| Catalog size/categories | **Agreed:** 40 records in 4 categories (16/10/6/8) |
+| Product models | **Agreed:** real models advertised in Palestine; verified exact variants |
+| Pricing | **Agreed:** real, cited, dated local retailer reference prices; never invented |
+| Demo stock/repair data | **Agreed distinction:** fictional store operations require clearly labeled demo records |
+| Team | **Agreed:** 3 members; role ownership still to be assigned |
+| Test scenario count | **Open:** settle after test-plan design |
+| Voice sample count | **Open:** settle after the initial STT feasibility experiment |
+| LLM / STT / TTS | **Open:** compare relevant providers against task-specific checks |
+| Frontend | **Open:** Streamlit vs React |
+
+## Documentation and references
+
+- [Data Sources & Collection Plan](docs/data-sources.md) — provenance, catalog acceptance checks and RAG/speech inputs; pricing wording requires the agreed update.
+- [Project Proposal (PDF)](docs/TechCare_AI_Project_Proposal_Final.pdf) — original proposal; some scope/data targets predate the decisions in this README.
+- [LangGraph documentation](https://docs.langchain.com/oss/python/langgraph/overview)
+- [Groq speech-to-text documentation](https://console.groq.com/docs/speech-to-text)
+- [Azure Speech language support](https://learn.microsoft.com/azure/ai-services/speech-service/language-support)
+- [Mozilla Common Voice](https://commonvoice.mozilla.org/)
+- [OWASP LLM guidance](https://genai.owasp.org/)
 
 ---
 
-*TechCare AI is an educational prototype for a fictional electronics store. It does not represent a live business, real inventory, or an operational telephone service.*
+*TechCare AI is an educational training prototype. It does not represent an existing electronics store, real TechCare inventory, guaranteed retail prices or a live phone service.*
