@@ -1,0 +1,6 @@
+service_name,category,expected_duration_min,is_active,policy_source_id
+General diagnostic inquiry (demo),,30,true,TC-REP-01
+Laptop repair inquiry (demo),laptop,60,true,TC-REP-01
+Smartphone repair inquiry (demo),smartphone,45,true,TC-REP-01
+Tablet repair inquiry (demo),tablet,45,true,TC-REP-01
+Accessory check (demo),accessory,20,true,TC-REP-01
