@@ -1,0 +1,6 @@
+# Backend foundation (database + validation). FastAPI/LangGraph deps are added in later milestones.
+pydantic>=2.7,<3
+SQLAlchemy>=2.0,<3
+PyMySQL>=1.1,<2
+cryptography>=42        # required by PyMySQL for MySQL 8 caching_sha2_password logins
+pytest>=8
