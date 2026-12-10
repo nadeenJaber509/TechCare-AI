@@ -6,6 +6,7 @@ import json
 
 import streamlit as st
 
+from backend.agent_skeleton import run_agent
 from backend.evaluation_lab import GEMINI_MODEL, GROQ_MODEL, batch_runs, check_model_access, run_demo, run_live, scenarios, score
 
 
@@ -36,7 +37,7 @@ with st.expander("Models and credentials", expanded=False):
     if st.session_state.get("model_access"):
         st.caption("Metadata access does not prove generation, tool calling, or available quota.")
 
-tab_single, tab_batch = st.tabs(["Question", "Small batch"])
+tab_single, tab_batch, tab_agent = st.tabs(["Question", "Small batch", "Agent Demo"])
 
 
 def providers():
@@ -159,3 +160,21 @@ with tab_batch:
         writer.writeheader()
         writer.writerows(rows)
         st.download_button("Export summary CSV", output.getvalue(), "techcare-lab-summary.csv", "text/csv")
+
+with tab_agent:
+    st.caption("Deterministic offline LangGraph routing and response; no LLM, API key, MySQL, or benchmark score.")
+    agent_case_id = st.selectbox("Agent demo scenario (optional)", ["Custom question"] + list(by_id))
+    agent_case = by_id.get(agent_case_id)
+    agent_question = st.text_area("Agent demo question", value=agent_case["utterance"] if agent_case else "",
+                                  key=f"agent-question-{agent_case_id}")
+    if st.button("Run Agent Demo", disabled=not agent_question.strip()):
+        st.session_state["agent_demo"] = run_agent(agent_question)
+    if "agent_demo" in st.session_state:
+        result = st.session_state["agent_demo"]
+        st.write("Deterministic route:", result["route"])
+        st.write("Planned calls:")
+        st.json(result["planned_calls"])
+        st.write("Actual graph node updates and tool results:")
+        st.json(result["trace"])
+        st.write("Template response:")
+        st.text(result["response"])
