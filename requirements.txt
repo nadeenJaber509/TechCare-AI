@@ -10,3 +10,4 @@ langgraph>=1,<2  # offline agent workflow
 
 chromadb>=1,<2
 sentence-transformers>=3
+tzdata
