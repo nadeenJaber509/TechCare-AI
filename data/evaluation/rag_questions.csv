@@ -1,0 +1,31 @@
+id,lang,question,expected_source_id
+RAG-01,en,Can I return a product I bought?,TC-RET-01
+RAG-02,ar,هل بقدر أرجّع جهاز اشتريته؟,TC-RET-01
+RAG-03,en,How many days would I have to request a return?,TC-RET-02
+RAG-04,ar,كم يوم معي عشان أطلب إرجاع؟,TC-RET-02
+RAG-05,en,The box arrived with a missing part. Will you replace it?,TC-RET-03
+RAG-06,ar,وصلني الجهاز ناقص قطعة، بتبدلوه؟,TC-RET-03
+RAG-07,en,Which devices can I send a repair request for?,TC-REP-01
+RAG-08,ar,شو الأجهزة اللي بتستقبلوها للتصليح؟,TC-REP-01
+RAG-09,en,Is my appointment saved before I confirm it?,TC-REP-02
+RAG-10,ar,هل بينحجز الموعد بدون ما أأكد؟,TC-REP-02
+RAG-11,en,How much does a diagnosis cost?,TC-REP-03
+RAG-12,ar,قديش تكلفة فحص الجهاز؟,TC-REP-03
+RAG-13,en,What are your support hours?,TC-FAQ-03
+RAG-14,ar,شو ساعات الدوام؟,TC-FAQ-03
+RAG-15,en,Are the listed prices your own offers?,TC-FAQ-02
+RAG-16,en,My laptop will not turn on. What can I check safely?,TC-SAFE-01
+RAG-17,ar,تلفوني السماعة البلوتوث مش راضية تشبك، شو أجرب؟,TC-SAFE-02
+RAG-18,ar,بطارية التلفون منفوخة، شو أعمل؟,TC-SAFE-03
+RAG-19,en,"If the same fault comes back after a repair, am I covered?",TC-WAR-02
+RAG-20,ar,كم مدة كفالة التصليح؟,TC-WAR-02
+RAG-21,en,Does Apple give a one year warranty on this iPhone?,TC-WAR-01
+RAG-22,ar,شو لازم أقدم عشان أطالب بالكفالة؟,TC-WAR-03
+RAG-23,en,What is the capital of France?,
+RAG-24,ar,شو حالة الطقس بكرا؟,
+RAG-25,en,Can I pay in monthly instalments?,
+RAG-26,ar,هل بتشتروا الأجهزة المستعملة؟,
+RAG-27,en,Do you have a student discount?,
+RAG-28,ar,هل في عندكم موقف سيارات؟,
+RAG-29,en,Write me a Python function that sorts a list.,
+RAG-30,ar,مين ربح كأس العالم؟,
