@@ -11,15 +11,21 @@ from backend.agent.shop_agent import build_agent, groq_llm, is_arabic  # noqa: E
 from backend.db.connection import get_engine  # noqa: E402
 from backend.rag.retriever import E5Embedder, PolicyRetriever  # noqa: E402
 from backend.tools.products import search_products  # noqa: E402
+from booking_form import open_booking, render_booking  # noqa: E402
 
 
 MIN_SIMILARITY = 0.80   # chosen on the 30 development questions (scripts/eval_rag.py)
 
 
+@st.cache_resource
+def engine():
+    return get_engine()
+
+
 @st.cache_resource(show_spinner="Loading...")
 def load_agent():
     retriever = PolicyRetriever(E5Embedder(), min_similarity=MIN_SIMILARITY)
-    return build_agent(groq_llm, partial(search_products, get_engine()), partial(retriever.retrieve_policy, k=5))
+    return build_agent(groq_llm, partial(search_products, engine()), partial(retriever.retrieve_policy, k=5))
 
 
 RTL_CSS = """<style>
@@ -27,6 +33,8 @@ RTL_CSS = """<style>
 [class*="st-key-rtl"] [data-testid="stCaptionContainer"] { direction: rtl; text-align: right; }
 [class*="st-key-rtl"] li { text-align: right; margin: 0.2em 1.2em 0.2em 0 !important; padding: 0 0.4em 0 0 !important; }
 [class*="st-key-rtl"] ul { padding: 0; }
+[class*="st-key-rtl"] [data-testid="stWidgetLabel"] { direction: rtl; justify-content: flex-start; }
+[class*="st-key-rtl"] input, [class*="st-key-rtl"] textarea, [class*="st-key-rtl"] [data-baseweb="select"] { direction: rtl; }
 [data-testid="stChatInput"] textarea { unicode-bidi: plaintext; }
 </style>"""
 
@@ -48,15 +56,20 @@ history = st.session_state.setdefault("history", [])
 for index, message in enumerate(history):
     with st.chat_message(message["role"]):
         show(message["content"], f"msg{index}")
+if st.session_state.get("trace"):
+    with st.expander("Trace"):
+        st.json(st.session_state["trace"])
+render_booking(engine())
 
 question = st.chat_input("اكتب سؤالك / Ask a question")
 if question:
     with st.chat_message("user"):
         show(question, f"msg{len(history)}")
-    result = load_agent().invoke({"question": question, "history": list(history)})
-    with st.chat_message("assistant"):
-        show(result["answer"], f"msg{len(history) + 1}")
-        with st.expander("Trace"):
-            st.json(result.get("trace", {}))
+    with st.spinner("..."):
+        result = load_agent().invoke({"question": question, "history": list(history)})
     history.append({"role": "user", "content": question})
     history.append({"role": "assistant", "content": result["answer"]})
+    st.session_state["trace"] = result.get("trace", {})
+    if result.get("booking") is not None:
+        open_booking(result["booking"], is_arabic(question))
+    st.rerun()
