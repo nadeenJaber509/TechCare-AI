@@ -1,7 +1,7 @@
-"""Read-only product tools. They see approved products only (the v_customer_* views).
+"""Read-only product tools. They see approved products and prices only.
 
-The price is the TechCare demo price. It was first taken from public retailer listings.
-Retailer names, links and team notes are never returned.
+Prices are independently reviewed TechCare demo selling prices in ILS. Retailer reference
+observations remain separate and are not used as customer-facing prices.
 The caller sends English brand and model names, for example "iphone 15".
 """
 from __future__ import annotations
@@ -23,20 +23,17 @@ class Product(BaseModel):
     ram_gb: int | None
     storage_gb: int | None
     specs: dict[str, Any]
-    price: Decimal | None      # None means "no price", never guess one
-    currency: str | None
+    price: Decimal | None      # Approved TechCare demo selling price in ILS; None means not approved.
+    currency: str | None       # ILS only when price is approved.
     stock_qty: int | None      # None means "unknown", 0 means "out of stock"
 
 
 _PRODUCTS = (
     "SELECT p.product_id, p.display_name, p.category, p.brand, p.cpu, p.ram_gb, p.storage_gb,"
-    " p.other_specs, s.stock_qty"
+    " p.other_specs, s.stock_qty, d.selling_price_ils"
     " FROM v_customer_products p"
     " LEFT JOIN v_customer_demo_stock s ON s.product_id = p.product_id"
-)
-_PRICES = (
-    "SELECT product_id, reference_price, currency FROM v_customer_price_observations"
-    " ORDER BY observed_on, source_id"
+    " LEFT JOIN v_customer_demo_selling_prices d ON d.product_id = p.product_id"
 )
 
 
@@ -51,11 +48,9 @@ def _fetch(engine: Engine, where: list[str], params: dict[str, Any]) -> list[Pro
     sql = _PRODUCTS + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY p.product_id"
     with engine.connect() as conn:
         rows = conn.execute(text(sql), params).mappings().all()
-        # Rows are sorted oldest first, so the newest price wins.
-        prices = {r.product_id: r for r in conn.execute(text(_PRICES))}
     products = []
     for row in rows:
-        price = prices.get(row["product_id"])
+        price = row["selling_price_ils"]
         specs = row["other_specs"]
         products.append(Product(
             product_id=row["product_id"],
@@ -66,8 +61,8 @@ def _fetch(engine: Engine, where: list[str], params: dict[str, Any]) -> list[Pro
             ram_gb=row["ram_gb"],
             storage_gb=row["storage_gb"],
             specs=json.loads(specs) if isinstance(specs, str) else specs,
-            price=Decimal(str(price.reference_price)) if price else None,
-            currency=price.currency if price else None,
+            price=Decimal(str(price)) if price is not None else None,
+            currency="ILS" if price is not None else None,
             stock_qty=row["stock_qty"],
         ))
     return products
@@ -90,7 +85,7 @@ def search_products(
     min_storage_gb: int | None = None,
     limit: int = 5,
 ) -> list[Product]:
-    """Approved products that match every given filter. Cheapest first."""
+    """Approved products that match every filter; budgets use approved TechCare ILS prices."""
     where: list[str] = []
     params: dict[str, Any] = {}
     for index, word in enumerate(query.split()[:8]):

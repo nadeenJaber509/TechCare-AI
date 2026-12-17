@@ -25,6 +25,15 @@ You can look up products, read store policies and open the repair booking form.
 
 Rules:
 - For any question about a product, its price, stock or specifications, call search_products.
+- Resolve follow-up questions using the conversation history.
+- References such as "فيهم", "بينهم", "منهم", "هاد",
+  "which one", "these", and "them" refer to previously discussed products.
+- For a follow-up search, preserve the previous category, brand,
+  budget and specification filters unless the customer changes them.
+- Programming, gaming, studying and design are customer needs,
+  not brand or model names. Never put these words in query.
+- Understand Palestinian Arabic, English, Arabizi and mixed-language requests.
+- Never invent a brand, model, price or specification.
 - search_products arguments use English. Example: "ايفون" becomes "iphone".
 - start_repair_booking "problem" keeps the customer's own language and words.
   "device" is a brand or model the customer wrote. Leave it empty if they wrote none.
@@ -110,7 +119,7 @@ TOOLS = [{
     "type": "function",
     "function": {
         "name": "search_products",
-        "description": "Search the store products. Returns price and stock from the database.",
+        "description": "Search approved products. Returns approved TechCare demo selling prices in ILS and fictional demo stock.",
         "parameters": SearchArgs.model_json_schema(),
     },
 }]
@@ -173,23 +182,43 @@ def render(question: str, products: list[Product]) -> str:
     lines = []
     for p in products:
         if p.price is None:
-            price = "السعر غير متوفر" if arabic else "price not available"
+            price_value = "سعر البيع غير معتمد" if arabic else "selling price not approved"
         else:
             amount = f"{p.price:.0f}" if p.price == p.price.to_integral_value() else f"{p.price:.2f}"
-            unit = "شيكل" if arabic and p.currency == "ILS" else p.currency
-            price = f"{'سعره' if arabic else 'price'} {amount} {unit}"
+            price_value = f"{amount} {'شيكل' if arabic else 'ILS'}"
+        price_label = "سعر بيع تجريبي من TechCare" if arabic else "TechCare demo selling price"
+        price = f"{price_label}: {price_value}"
         if p.stock_qty is None:
             stock = "المخزون غير معروف" if arabic else "stock unknown"
         elif p.stock_qty == 0:
             stock = "غير متوفر حالياً" if arabic else "out of stock"
         else:
             stock = f"متوفر: {p.stock_qty}" if arabic else f"in stock: {p.stock_qty}"
+        stock_label = "مخزون تجريبي افتراضي" if arabic else "fictional demo inventory"
+        line = f"- **{p.display_name}**: {price} | {stock_label}: {stock}"
         specs = [p.cpu or "",
                  f"RAM {p.ram_gb}GB" if p.ram_gb else "",
-                 f"{p.storage_gb}GB" if p.storage_gb else ""]
-        detail = " · ".join(s for s in specs if s)
-        line = f"- **{p.display_name}**: {price} | {stock}"
-        lines.append(line + (f"  \n  {detail}" if detail else ""))   # two spaces = new line
+                 f"{p.storage_gb}GB storage" if p.storage_gb else ""]
+        extras = p.specs
+        labels = ({"display": "الشاشة", "graphics": "الرسوميات", "gpu": "معالج الرسوميات",
+                   "connectivity": "الاتصال", "chip": "الشريحة", "charging_case": "علبة الشحن",
+                   "dpi_max": "أقصى DPI"} if arabic else
+                  {"display": "Display", "graphics": "Graphics", "gpu": "GPU",
+                   "connectivity": "Connectivity", "chip": "Chip", "charging_case": "Charging case",
+                   "dpi_max": "Max DPI"})
+        for key, label in labels.items():
+            value = extras.get(key)
+            if value is not None:
+                specs.append(f"{label}: {value}")
+        if extras.get("display_in") is not None:
+            display_label = "الشاشة" if arabic else "Display"
+            specs.append(f"{display_label}: {extras['display_in']} in")
+        if extras.get("anc") is not None:
+            anc_label = "إلغاء الضوضاء" if arabic else "Active noise cancellation"
+            yes_no = ("نعم" if extras["anc"] else "لا") if arabic else ("yes" if extras["anc"] else "no")
+            specs.append(f"{anc_label}: {yes_no}")
+        detail = " · ".join(specs)
+        lines.append(line + (f"  \n  {detail}" if detail else ""))
     head = "هاد اللي لقيته عنا:" if arabic else "Here is what I found:"
     return head + "\n\n" + "\n".join(lines)
 

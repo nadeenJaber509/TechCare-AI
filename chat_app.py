@@ -10,7 +10,11 @@ load_dotenv(Path(__file__).with_name(".env"))
 from backend.agent.shop_agent import build_agent, groq_llm, is_arabic  # noqa: E402
 from backend.db.connection import get_engine  # noqa: E402
 from backend.rag.retriever import E5Embedder, PolicyRetriever  # noqa: E402
-from backend.tools.products import search_products  # noqa: E402
+from backend.tools.products import search_products, get_product  # noqa: E402
+from backend.agent.product_context import (
+    is_product_followup,
+    recommend_from_context,
+)
 from booking_form import open_booking, render_booking  # noqa: E402
 
 
@@ -66,7 +70,62 @@ if question:
     with st.chat_message("user"):
         show(question, f"msg{len(history)}")
     with st.spinner("..."):
-        result = load_agent().invoke({"question": question, "history": list(history)})
+        previous_ids = st.session_state.get("last_product_ids", [])
+
+        if previous_ids and is_product_followup(question):
+            try:
+                products = [
+                    get_product(engine(), pid)
+                    for pid in previous_ids
+                ]
+                products = [p for p in products if p is not None]
+
+                answer = recommend_from_context(
+                    groq_llm, question, products
+                )
+
+                result = {
+                    "answer": answer or (
+                        "ممكن توضح طلبك؟"
+                        if is_arabic(question)
+                        else "Could you clarify your request?"
+                    ),
+                    "trace": {
+                        "tool": "contextual_recommendation",
+                        "results": [p.product_id for p in products]
+                    }
+                }
+
+            except Exception:
+                result = {
+                    "answer": (
+                        "تعذر إكمال المقارنة حالياً."
+                        if is_arabic(question)
+                        else "Unable to complete the comparison right now."
+                    ),
+                    "trace": {"error": "contextual_recommendation_failed"}
+                }
+
+        else:
+            result = load_agent().invoke({
+                "question": question,
+                "history": list(history)
+            })
+
+            trace = result.get("trace", {})
+            calls = trace.get("calls", [trace])
+
+            product_ids = [
+                pid
+                for call in calls
+                if call.get("tool") == "search_products"
+                for pid in call.get("results", [])
+            ]
+
+            if any(c.get("tool") == "search_products" for c in calls):
+                st.session_state["last_product_ids"] = list(
+                    dict.fromkeys(product_ids)
+                )
     history.append({"role": "user", "content": question})
     history.append({"role": "assistant", "content": result["answer"]})
     st.session_state["trace"] = result.get("trace", {})

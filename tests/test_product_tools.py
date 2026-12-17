@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 
-from backend.db.review import approve_product
+from backend.db.review import approve_demo_selling_price, approve_product
 from backend.db.seed import import_catalog, import_demo_data
 from backend.models.catalog import load_catalog_csv
 from backend.tools.products import get_product, search_products
@@ -22,6 +22,8 @@ def shop(db):
     with db.begin() as conn:
         for product_id in APPROVED:
             approve_product(conn, product_id, "tester")
+        for product_id in ("LAP-001", "LAP-002", "PHN-001", "PHN-004"):
+            approve_demo_selling_price(conn, product_id, "tester")
     return db
 
 
@@ -48,6 +50,17 @@ def test_unconfirmed_currency_has_no_price(shop):
     assert product.price is None and product.currency is None
 
 
+def test_demo_price_stays_hidden_until_explicitly_approved(db):
+    import_catalog(db, load_catalog_csv(CATALOG))
+    import_demo_data(db, DEMO_DIR)
+    with db.begin() as conn:
+        approve_product(conn, "LAP-001", "tester")
+    assert get_product(db, "LAP-001").price is None
+    with db.begin() as conn:
+        approve_demo_selling_price(conn, "LAP-001", "tester")
+    assert get_product(db, "LAP-001").price == Decimal("4950.00")
+
+
 def test_no_internal_fields_are_returned(shop):
     fields = set(get_product(shop, "LAP-001").model_dump())
     assert not fields & {"usage_notes", "notes", "retailer_name", "listing_url", "reviewed_by"}
@@ -57,7 +70,7 @@ def test_search_finds_both_variants_cheapest_first(shop):
     assert ids(search_products(shop, "iPhone 15 pro")) == ["PHN-001", "PHN-004"]
 
 
-def test_search_by_category_and_budget(shop):
+def test_search_by_category_and_budget_uses_demo_selling_price(shop):
     assert ids(search_products(shop, category="laptop", max_price_ils=4000)) == ["LAP-002"]
 
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from enum import Enum
 from uuid import UUID
 
@@ -20,6 +21,35 @@ class TicketStatus(str, Enum):
     OPEN = "open"
     IN_PROGRESS = "in_progress"
     RESOLVED = "resolved"
+
+
+class DemoPriceStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    UNAVAILABLE = "unavailable"
+
+
+class DemoSellingPriceProposal(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    product_id: str = Field(pattern=r"^(LAP|PHN|TAB|ACC)-\d{3}$")
+    proposed_price_ils: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    based_on_source_id: int | None = Field(default=None, gt=0)
+    status: DemoPriceStatus
+
+    @model_validator(mode="after")
+    def _proposal_state(self) -> "DemoSellingPriceProposal":
+        if self.status is DemoPriceStatus.PENDING and (
+            self.proposed_price_ils is None or self.based_on_source_id is None
+        ):
+            raise ValueError("a pending proposal needs an ILS price and source")
+        if self.status is DemoPriceStatus.UNAVAILABLE and any(
+            (self.proposed_price_ils, self.based_on_source_id)
+        ):
+            raise ValueError("an unavailable proposal cannot contain a price or source")
+        if self.status in {DemoPriceStatus.APPROVED, DemoPriceStatus.REJECTED}:
+            raise ValueError("imports cannot approve or reject demo prices")
+        return self
 
 
 _POLICY_ID = r"^TC-[A-Z]{2,5}-\d{2}$"

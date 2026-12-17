@@ -36,7 +36,21 @@ def test_price_comes_from_the_tool():
 
 def test_english_question_gets_english_answer():
     result, _ = ask(tool_call({"query": "iphone 13"}), question="How much is the iPhone 13?")
-    assert "price 2000 ILS" in result["answer"]
+    assert "TechCare demo selling price: 2000 ILS" in result["answer"]
+    assert "fictional demo inventory: in stock: 2" in result["answer"]
+    assert "128GB storage" in result["answer"]
+
+
+def test_missing_selling_price_is_not_filled_from_reference_evidence():
+    product = IPHONE.model_copy(update={"price": None, "currency": None,
+                                        "specs": {"display": "OLED", "display_in": 6.1, "anc": True}})
+    answer = build_agent(lambda messages, tools: tool_call({"query": "iphone"}),
+                         lambda **kwargs: [product]).invoke(
+                             {"question": "Tell me about this phone", "history": []})["answer"]
+    assert "selling price not approved" in answer
+    assert "Display: OLED" in answer and "Display: 6.1 in" in answer
+    assert "Active noise cancellation: yes" in answer
+    assert "ILS" not in answer
 
 
 def test_no_match():

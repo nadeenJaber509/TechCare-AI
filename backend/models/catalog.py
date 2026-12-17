@@ -14,7 +14,7 @@ import re
 import unicodedata
 from collections import Counter
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -391,3 +391,12 @@ def load_catalog_csv(path: str | Path) -> list[CatalogRow]:
                 raise CatalogValidationError([f"line {reader.line_num}: too many columns"])
             rows.append(raw)
     return validate_rows(rows)
+
+
+def propose_demo_selling_price(row: CatalogRow) -> Decimal | None:
+    """Propose the exact reference price from confirmed ILS evidence."""
+    if (row.currency_status is not CurrencyStatus.CONFIRMED
+            or row.listed_currency is not Currency.ILS
+            or row.listed_price is None):
+        return None
+    return row.listed_price.quantize(Decimal("0.01"))

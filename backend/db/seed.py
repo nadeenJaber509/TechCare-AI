@@ -4,8 +4,10 @@ Re-running any importer never duplicates rows:
   * products          upsert on product_id (+ guard against (brand, model, variant) collisions)
   * product_sources   upsert on (product_id, retailer, listing URL, observed_on); a new
                       observation date adds history instead of overwriting
+    * product_demo_prices one proposal/unavailable row per product; imports never approve a price
   * demo data         upsert on product_id / service_name / starts_at
-Import NEVER sets team_approved; human review is a separate step (backend/db/review.py).
+Import NEVER sets team_approved or approves demo selling prices; human review is separate
+(backend/db/review.py).
 """
 from __future__ import annotations
 
@@ -17,8 +19,10 @@ from pathlib import Path
 from pydantic import ValidationError
 from sqlalchemy import Connection, Engine, text
 
-from backend.models.catalog import CatalogRow, CatalogValidationError, VerificationStatus
-from backend.models.operations import DemoInventoryIn, RepairServiceIn, RepairSlotIn
+from backend.models.catalog import (CatalogRow, CatalogValidationError, VerificationStatus,
+                                    propose_demo_selling_price)
+from backend.models.operations import (DemoInventoryIn, DemoPriceStatus, DemoSellingPriceProposal,
+                                      RepairServiceIn, RepairSlotIn)
 
 
 @dataclass
@@ -103,6 +107,19 @@ ON DUPLICATE KEY UPDATE
   notes                 = new.notes
 """)
 
+_UPSERT_DEMO_PRICE = text("""
+INSERT INTO product_demo_prices (product_id, proposed_price_ils, selling_price_ils, status,
+                                                                 based_on_source_id, reviewed_by, reviewed_at)
+VALUES (:product_id, :proposed_price_ils, NULL, :status, :based_on_source_id, NULL, NULL) AS new
+ON DUPLICATE KEY UPDATE
+    proposed_price_ils = IF(product_demo_prices.status IN ('pending', 'unavailable'),
+                                                    new.proposed_price_ils, product_demo_prices.proposed_price_ils),
+    status = IF(product_demo_prices.status IN ('pending', 'unavailable'),
+                            new.status, product_demo_prices.status),
+    based_on_source_id = IF(product_demo_prices.status IN ('pending', 'unavailable'),
+                                                    new.based_on_source_id, product_demo_prices.based_on_source_id)
+""")
+
 
 def _product_params(row: CatalogRow) -> dict:
     p = row.to_product()
@@ -139,13 +156,39 @@ def import_catalog(engine: Engine, rows: list[CatalogRow]) -> ImportReport:
     """Upsert validated rows in ONE transaction: all-or-nothing."""
     report = ImportReport()
     with engine.begin() as conn:
-        with _Tally(conn, report, "products") as prod, _Tally(conn, report, "product_sources") as src:
+        with (_Tally(conn, report, "products") as prod,
+              _Tally(conn, report, "product_sources") as src,
+              _Tally(conn, report, "product_demo_prices") as demo_prices):
             for row in rows:
                 _check_identity_collision(conn, row)
                 conn.execute(_UPSERT_PRODUCT, _product_params(row))
                 prod.n += 1
                 conn.execute(_UPSERT_SOURCE, _source_params(row))
                 src.n += 1
+                source = row.to_source()
+                source_id = conn.execute(text(
+                    "SELECT source_id FROM product_sources WHERE product_id = :product_id "
+                    "AND retailer_name = :retailer_name AND listing_url = :listing_url "
+                    "AND observed_on = :observed_on"
+                ), {
+                    "product_id": source.product_id,
+                    "retailer_name": source.retailer_name,
+                    "listing_url": source.listing_url,
+                    "observed_on": source.observed_on,
+                }).scalar_one()
+                proposed_price = propose_demo_selling_price(row)
+                proposal = DemoSellingPriceProposal(
+                    product_id=row.product_id,
+                    proposed_price_ils=proposed_price,
+                    based_on_source_id=source_id if proposed_price is not None else None,
+                    status=(DemoPriceStatus.PENDING if proposed_price is not None
+                            else DemoPriceStatus.UNAVAILABLE),
+                )
+                conn.execute(_UPSERT_DEMO_PRICE, {
+                    **proposal.model_dump(mode="python", exclude={"status"}),
+                    "status": proposal.status.value,
+                })
+                demo_prices.n += 1
     return report
 
 
