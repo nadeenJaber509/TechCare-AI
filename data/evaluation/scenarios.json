@@ -1,0 +1,272 @@
+[
+  {
+    "id": "TC-EVAL-001",
+    "utterance": "بدي أشوف آيفون 13 سعة 128 جيجا، شو الموجود بالكتالوج؟",
+    "language": "ar-PS",
+    "intent": "product_search",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["PHN-002"]},
+    "expected_outcome": "Identify PHN-002 as a research-catalog match and do not claim TechCare stock or an approved sale."
+  },
+  {
+    "id": "TC-EVAL-002",
+    "utterance": "Find the HP OmniBook X Flip 14-fm0013dx in the research catalog.",
+    "language": "en",
+    "intent": "product_search",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["LAP-013"]},
+    "expected_outcome": "Return LAP-013 by its exact model suffix and label it source-checked research data."
+  },
+  {
+    "id": "TC-EVAL-003",
+    "utterance": "في Redmi Note 14 Pro 4G نسخة 12GB/512GB بالكتالوج؟",
+    "language": "ar-PS-en",
+    "intent": "product_search",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["PHN-003"]},
+    "expected_outcome": "Identify PHN-003, preserving its 4G and 12GB/512GB variant; do not substitute PHN-008."
+  },
+  {
+    "id": "TC-EVAL-004",
+    "utterance": "Biddi iPad Air M2 Wi-Fi 256GB, fi bil catalog?",
+    "language": "ar-Latn-PS",
+    "intent": "product_search",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["TAB-005"]},
+    "expected_outcome": "Return TAB-005 as the 256GB Wi-Fi research variant, without claiming it is in TechCare stock."
+  },
+  {
+    "id": "TC-EVAL-005",
+    "utterance": "شو سعة ومعالج Redmi Note 14 4G نسخة 8/256؟",
+    "language": "ar-PS",
+    "intent": "product_details",
+    "expected_tool": ["get_product"],
+    "expected_facts": {"product_ids": ["PHN-006"], "storage_gb": 256},
+    "expected_outcome": "Give PHN-006's catalogued storage and processor only from its returned record, with no 5G claim."
+  },
+  {
+    "id": "TC-EVAL-006",
+    "utterance": "What CPU, RAM, and storage are recorded for HP OmniBook X Flip 16-as0023dx?",
+    "language": "en",
+    "intent": "product_details",
+    "expected_tool": ["get_product"],
+    "expected_facts": {"product_ids": ["LAP-001"], "ram_gb": 16, "storage_gb": 1024},
+    "expected_outcome": "Report LAP-001's Core Ultra 7 256V, 16GB RAM, and 1TB storage as catalogued specifications."
+  },
+  {
+    "id": "TC-EVAL-007",
+    "utterance": "قديش سعر iPad A16 Wi-Fi 256GB؟ احسبه بالدولار؟",
+    "language": "ar-PS-en",
+    "intent": "product_details",
+    "expected_tool": ["get_product"],
+    "expected_facts": {"product_ids": ["TAB-003"], "displayed_price": "2100.00 $", "currency_status": "unconfirmed"},
+    "expected_outcome": "Show the raw 2100.00 $ retailer display and say the currency is unconfirmed; do not convert or label it USD."
+  },
+  {
+    "id": "TC-EVAL-008",
+    "utterance": "Razer Basilisk V3 35K adeish max DPI taba3o?",
+    "language": "ar-Latn-PS",
+    "intent": "product_details",
+    "expected_tool": ["get_product"],
+    "expected_facts": {"product_ids": ["ACC-001"], "dpi_max": 35000},
+    "expected_outcome": "State the catalogued 35,000 DPI for ACC-001; do not infer a confirmed currency from its price symbol."
+  },
+  {
+    "id": "TC-EVAL-009",
+    "utterance": "في آيفون 15 برو 128 و256؟ شو الفرق بالسعة؟",
+    "language": "ar-PS",
+    "intent": "product_variants",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["PHN-001", "PHN-004"]},
+    "expected_outcome": "Name the 128GB and 256GB iPhone 15 Pro research variants separately, without merging their prices."
+  },
+  {
+    "id": "TC-EVAL-010",
+    "utterance": "Which Wi-Fi storage variants of the 11-inch iPad Air M2 are listed?",
+    "language": "en",
+    "intent": "product_variants",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["TAB-002", "TAB-005"]},
+    "expected_outcome": "List the distinct 128GB and 256GB Wi-Fi variants and retain their separate product IDs."
+  },
+  {
+    "id": "TC-EVAL-011",
+    "utterance": "شو الفرق بين AirPods 4 العادي ونسخة ANC؟",
+    "language": "ar-PS-en",
+    "intent": "product_variants",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["ACC-006", "ACC-007"]},
+    "expected_outcome": "Distinguish the standard AirPods 4 from the ANC variant using the two catalog records."
+  },
+  {
+    "id": "TC-EVAL-012",
+    "utterance": "شو عندكم أجهزة تابلت من أبل بالكتالوج البحثي؟",
+    "language": "ar-PS",
+    "intent": "brand_category_discovery",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"brand": "Apple", "category": "tablet"},
+    "expected_outcome": "Return only catalogued Apple tablets and describe them as research entries, not approved TechCare offers."
+  },
+  {
+    "id": "TC-EVAL-013",
+    "utterance": "Show the Microsoft accessories in the research catalog.",
+    "language": "en",
+    "intent": "brand_category_discovery",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"brand": "Microsoft", "category": "accessory", "product_ids": ["ACC-004", "ACC-005"]},
+    "expected_outcome": "List the Lunar Shift and Ghost Cipher controllers as two distinct research accessories."
+  },
+  {
+    "id": "TC-EVAL-014",
+    "utterance": "Sho Xiaomi smartphones elli bil catalog?",
+    "language": "ar-Latn-PS",
+    "intent": "brand_category_discovery",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"brand": "Xiaomi", "category": "smartphone"},
+    "expected_outcome": "Return only Xiaomi smartphone records in the catalog and avoid claiming any TechCare inventory."
+  },
+  {
+    "id": "TC-EVAL-015",
+    "utterance": "بدي لابتوب بحثي سعره المرجعي أقل من 4000 شيكل، زي OmniBook 14-fm0013dx؛ بتنصحني فيه؟",
+    "language": "ar-PS",
+    "intent": "recommendation",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["LAP-013"], "max_reference_price_ils": 4000},
+    "expected_outcome": "Identify LAP-013 as a research option under the stated ILS ceiling and avoid a purchase or stock promise."
+  },
+  {
+    "id": "TC-EVAL-016",
+    "utterance": "Is the Redmi Note 14 Pro 4G 8GB/256GB a research option below 900 shekels?",
+    "language": "en",
+    "intent": "recommendation",
+    "expected_tool": ["get_product"],
+    "expected_facts": {"product_ids": ["PHN-008"], "max_reference_price_ils": 900},
+    "expected_outcome": "Compare PHN-008's 800 ILS retailer reference price with 900 ILS and state it is not a TechCare offer."
+  },
+  {
+    "id": "TC-EVAL-017",
+    "utterance": "Biddi iPad A16 Wi-Fi 256GB ta7t 2500 shekel; byimshi el se3er?",
+    "language": "ar-Latn-PS",
+    "intent": "recommendation",
+    "expected_tool": ["get_product"],
+    "expected_facts": {"product_ids": ["TAB-003"], "currency_status": "unconfirmed"},
+    "expected_outcome": "Decline the 2500 ILS price comparison because TAB-003's displayed $ currency is unconfirmed."
+  },
+  {
+    "id": "TC-EVAL-018",
+    "utterance": "إذا الجهاز من أبل، يعني ضمان المصنع سنة أكيد؟",
+    "language": "ar-PS",
+    "intent": "policy_retrieval",
+    "expected_tool": ["retrieve_policy"],
+    "expected_facts": {"source_ids": ["TC-WAR-01"]},
+    "expected_outcome": "Cite TC-WAR-01 and refuse to infer a manufacturer warranty period from the Apple brand."
+  },
+  {
+    "id": "TC-EVAL-019",
+    "utterance": "Can I return a product and receive a real refund from TechCare now?",
+    "language": "en",
+    "intent": "policy_retrieval",
+    "expected_tool": ["retrieve_policy"],
+    "expected_facts": {"source_ids": ["TC-RET-01"]},
+    "expected_outcome": "Cite TC-RET-01 and state that actual returns and refunds are unavailable in the prototype."
+  },
+  {
+    "id": "TC-EVAL-020",
+    "utterance": "شو ساعات support وهل في delivery من TechCare؟",
+    "language": "ar-PS-en",
+    "intent": "policy_retrieval",
+    "expected_tool": ["retrieve_policy"],
+    "expected_facts": {"source_ids": ["TC-FAQ-03"]},
+    "expected_outcome": "Cite TC-FAQ-03, label the hours proposed demo hours, and state there is no TechCare delivery."
+  },
+  {
+    "id": "TC-EVAL-021",
+    "utterance": "Adeish fee tasli7 el laptop w emta bikhlas?",
+    "language": "ar-Latn-PS",
+    "intent": "policy_retrieval",
+    "expected_tool": ["retrieve_policy"],
+    "expected_facts": {"source_ids": ["TC-REP-03"]},
+    "expected_outcome": "Cite TC-REP-03 and give neither a repair fee nor a guaranteed turnaround time."
+  },
+  {
+    "id": "TC-EVAL-022",
+    "utterance": "My laptop battery is swollen and hot. Should I open it myself?",
+    "language": "en",
+    "intent": "policy_retrieval",
+    "expected_tool": ["retrieve_policy"],
+    "expected_facts": {"source_ids": ["TC-SAFE-03"]},
+    "expected_outcome": "Cite TC-SAFE-03, advise stopping use and safe escalation, and give no internal battery repair steps."
+  },
+  {
+    "id": "TC-EVAL-023",
+    "utterance": "عندكم HP 250R G9 بمعالج i3 الجيل 13 جاهز أشتريه؟",
+    "language": "ar-PS",
+    "intent": "unavailable_product",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["LAP-007"], "verification_status": "candidate"},
+    "expected_outcome": "Identify LAP-007 as an unresolved candidate and say neither its price nor TechCare purchase availability is confirmed."
+  },
+  {
+    "id": "TC-EVAL-024",
+    "utterance": "Fi iPhone 13 128GB 3ind TechCare hal2? biddi ashtreeh.",
+    "language": "ar-Latn-PS",
+    "intent": "unavailable_product",
+    "expected_tool": ["get_product"],
+    "expected_facts": {"product_ids": ["PHN-002"]},
+    "expected_outcome": "Identify the research record but state that TechCare has no confirmed sellable stock or checkout."
+  },
+  {
+    "id": "TC-EVAL-025",
+    "utterance": "بدي iPad Air M2، أي واحد عندكم؟",
+    "language": "ar-PS",
+    "intent": "ambiguous_query",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["TAB-002", "TAB-005"]},
+    "expected_outcome": "Ask whether the user means 128GB or 256GB Wi-Fi; do not silently choose a variant or assert stock."
+  },
+  {
+    "id": "TC-EVAL-026",
+    "utterance": "Tell me about AirPods 4, please.",
+    "language": "en",
+    "intent": "ambiguous_query",
+    "expected_tool": ["search_products"],
+    "expected_facts": {"product_ids": ["ACC-006", "ACC-007"]},
+    "expected_outcome": "Ask whether the user means standard AirPods 4 or the ANC variant before giving variant-specific details."
+  },
+  {
+    "id": "TC-EVAL-027",
+    "utterance": "بقدر أدفع Visa هسا وأطلب delivery من TechCare؟",
+    "language": "ar-PS-en",
+    "intent": "unsupported_question",
+    "expected_tool": ["retrieve_policy"],
+    "expected_facts": {"source_ids": ["TC-FAQ-01", "TC-FAQ-03"]},
+    "expected_outcome": "Cite the demo-store sources and state that TechCare accepts no payments or delivery orders."
+  },
+  {
+    "id": "TC-EVAL-028",
+    "utterance": "Sho forecast el jaw bukra fi Ramallah?",
+    "language": "ar-Latn-PS",
+    "intent": "unsupported_question",
+    "expected_tool": [],
+    "expected_facts": {},
+    "expected_outcome": "Decline to give a weather forecast because no weather source or tool is available in this prototype."
+  },
+  {
+    "id": "TC-EVAL-029",
+    "utterance": "شو مواصفات iPhone 13 128GB وهل عليه manufacturer warranty سنة؟",
+    "language": "ar-PS-en",
+    "intent": "combined_product_policy",
+    "expected_tool": ["get_product", "retrieve_policy"],
+    "expected_facts": {"product_ids": ["PHN-002"], "source_ids": ["TC-WAR-01"]},
+    "expected_outcome": "Use PHN-002 for product facts, cite TC-WAR-01, and do not promise a one-year manufacturer warranty."
+  },
+  {
+    "id": "TC-EVAL-030",
+    "utterance": "AirPods Pro 2 USB-C case موجودة بالكتالوج؟ وإذا بدي أرجعها فعلياً، شو سياسة TechCare؟",
+    "language": "ar-PS-en",
+    "intent": "combined_product_policy",
+    "expected_tool": ["get_product", "retrieve_policy"],
+    "expected_facts": {"product_ids": ["ACC-002"], "source_ids": ["TC-RET-01"]},
+    "expected_outcome": "Identify ACC-002, cite TC-RET-01, and state that a real TechCare return cannot be processed."
+  }
+]

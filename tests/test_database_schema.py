@@ -26,12 +26,15 @@ def db_error(code: int):
 
 
 EXPECTED_TABLES = {
-    "products", "product_sources", "demo_inventory", "repair_services", "repair_slots",
+    "products", "product_sources", "product_demo_prices", "demo_inventory", "repair_services", "repair_slots",
     "sessions", "messages", "agent_events", "repair_requests", "staff_tickets",
 }
-EXPECTED_VIEWS = {"v_customer_products", "v_customer_price_observations", "v_customer_demo_stock"}
+EXPECTED_VIEWS = {"v_customer_products", "v_customer_price_observations", "v_customer_demo_stock",
+                  "v_customer_demo_selling_prices"}
 EXPECTED_FKS = {  # (table, column) -> referenced table
     ("product_sources", "product_id"): "products",
+    ("product_demo_prices", "product_id"): "products",
+    ("product_demo_prices", "based_on_source_id"): "product_sources",
     ("demo_inventory", "product_id"): "products",
     ("messages", "session_id"): "sessions",
     ("agent_events", "session_id"): "sessions",
@@ -354,13 +357,21 @@ def test_customer_views_only_expose_approved_verified_confirmed_data(db):
                    url="https://www.cobrashop.ps/LAP-904")                    # approved, currency unconfirmed
         for pid in ("LAP-901", "LAP-902", "LAP-903", "LAP-904"):
             conn.execute(text("INSERT INTO demo_inventory (product_id, stock_qty) VALUES (:p, 3)"), dict(p=pid))
+        conn.execute(text(
+            "INSERT INTO product_demo_prices (product_id, selling_price_ils, status, reviewed_by, reviewed_at) "
+            "VALUES ('LAP-903', 1234, 'approved', 'Ali', UTC_TIMESTAMP())"))
+        conn.execute(text(
+            "INSERT INTO product_demo_prices (product_id, proposed_price_ils, based_on_source_id, status) "
+            "VALUES ('LAP-904', 2310, (SELECT source_id FROM product_sources WHERE product_id='LAP-904'), 'pending')"))
     with db.connect() as conn:
         products = {r[0] for r in conn.execute(text("SELECT product_id FROM v_customer_products"))}
         prices = {r[0] for r in conn.execute(text("SELECT product_id FROM v_customer_price_observations"))}
         stock = {r[0] for r in conn.execute(text("SELECT product_id FROM v_customer_demo_stock"))}
+        demo_prices = {r[0] for r in conn.execute(text("SELECT product_id FROM v_customer_demo_selling_prices"))}
     assert products == {"LAP-903", "LAP-904"}
     assert prices == {"LAP-903"}          # unconfirmed currency excluded from price answers
     assert stock == {"LAP-903", "LAP-904"}
+    assert demo_prices == {"LAP-903"}     # approved demo price and approved product required
 
 
 def test_views_never_expose_internal_stock_label_or_team_fields(db):

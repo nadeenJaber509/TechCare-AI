@@ -1,6 +1,13 @@
-# Backend foundation (database + validation). FastAPI/LangGraph deps are added in later milestones.
+# Backend foundation, local model lab, and offline LangGraph demo.
 pydantic>=2.7,<3
 SQLAlchemy>=2.0,<3
 PyMySQL>=1.1,<2
 cryptography>=42        # required by PyMySQL for MySQL 8 caching_sha2_password logins
 pytest>=8
+streamlit>=1.40,<2  # local model testing lab
+python-dotenv>=1,<2  # read local lab API keys from .env
+langgraph>=1,<2  # offline agent workflow
+
+chromadb>=1,<2
+sentence-transformers>=3
+tzdata

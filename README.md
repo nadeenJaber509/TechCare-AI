@@ -3,7 +3,7 @@
 
 **Bilingual AI Sales & Customer Support Assistant — Text + Browser Voice for a Fictional Electronics Store**
 
-> **Status:** Planning & data collection (Week 1) — no working application is claimed yet  
+> **Status:** Local Streamlit text-chat prototype; catalog/pricing integration requires the additive demo-price migration and separate human approvals
 > **Training:** ProGineer Technologies — AI Training Program  
 > **Team:** 3 members  
 > **Timeline:** 6 weeks · 18 planned project workdays (2 on-site + 1 independent day/week)  
@@ -43,7 +43,7 @@ The assistant is planned to help customers find electronics, distinguish between
 
 ## MVP scope
 
-All capabilities below are **planned**, not implemented.
+The table below is the target scope. The local prototype covers text chat, product lookup, policy retrieval, and confirmed repair booking. Voice, support tickets, persistent chat history, and production deployment are not implemented in this phase.
 
 | Committed MVP | Optional if time allows | Out of scope |
 | --- | --- | --- |
@@ -113,7 +113,7 @@ The team will assemble **40 real product listings or variants advertised by Pale
 
 **Real and verifiable:** Brand, model/variant, core specifications and locally advertised prices must come from traceable sources. For each record, preserve the **local retailer product URL, retailer name, currency, quoted price, check date, verification status**, and a manufacturer specification link where available. No missing spec or price may be fabricated.
 
-**Price distinction:** A locally advertised price is a **dated retailer reference price**, *not* a live or guaranteed price from TechCare. The interface and database must label it accordingly; no claim of real-time price accuracy is made. If a price is not publicly verifiable, store `unknown`/null and mark that record incomplete for price-based demos rather than inventing a value.
+**Price distinction:** A locally advertised price is preserved as a **dated retailer reference observation**, not a TechCare offer. The fictional TechCare store has a separate, independent ILS demo selling price per product. A proposed demo price may use only a confirmed ILS reference observation; it remains hidden until a named reviewer separately approves the price and the product is team-approved. USD, unconfirmed-currency, and missing reference amounts are never converted or used to propose an ILS price.
 
 **Inventory distinction:** TechCare has no real inventory. Any stock quantity used to exercise search and booking logic is **clearly labeled demo/synthetic inventory**. A retailer listing does not establish live stock at either store.
 

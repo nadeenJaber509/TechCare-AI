@@ -34,7 +34,7 @@ python -m pytest -q       # DB tests are skipped (not failed) when this variable
 
 | CSV column | Column | Note |
 | --- | --- | --- |
-| `listed_price` / `listed_currency` | `product_sources.reference_price` / `currency` | Retailer reference price, never a TechCare price; missing = `NULL`, never 0 |
+| `listed_price` / `listed_currency` | `product_sources.reference_price` / `currency` | Dated retailer reference evidence only; never the TechCare selling price |
 | `listed_price_display` | `raw_price_display` | Kept verbatim (e.g. `2500.00 $`) |
 | `currency_status` | `currency_status` | `not_applicable` -> `not_listed` |
 | `price_checked_on` (else `checked_on`) | `observed_on` | Date of the observation |
@@ -46,6 +46,35 @@ python -m pytest -q       # DB tests are skipped (not failed) when this variable
 
 `data/catalog/products_candidates.csv` (40 rows) is the import source. `products_verified.csv` is
 cross-checked to be exactly its `verified` subset and fails the run if it drifts.
+
+## TechCare demo selling prices
+
+Each product has one independent row in `product_demo_prices`. Catalog import proposes a whole-ILS
+price equal to the reference price (without markup) only when the source observation has confirmed `ILS` currency; otherwise the
+price state is `unavailable`. The proposal records its source observation and stays `pending`.
+Retailer observations and their provenance remain unchanged. No proposal is a TechCare price until
+a named reviewer approves it, and product approval remains a separate prerequisite.
+
+Customer product tools read `v_customer_demo_selling_prices`, which exposes only approved ILS
+selling prices for verified, team-approved products. Search budgets filter on this selling price;
+unapproved, missing, USD, and unconfirmed reference amounts do not become customer prices.
+
+Preview and apply the additive, rerunnable migration (the preview makes no database connection):
+
+```bash
+./.venv/bin/python -m scripts.migrate_demo_prices
+./.venv/bin/python -m scripts.migrate_demo_prices --apply
+```
+
+Generate the review report and approve prices only after separate human review:
+
+```bash
+./.venv/bin/python -m scripts.report_demo_prices
+./.venv/bin/python -m scripts.review_demo_prices LAP-001 --reviewer "Name"
+```
+
+The report is not an approval action. The migration is limited to creating the new table/view and
+backfilling/upserting proposal rows; it does not drop, truncate, or rewrite existing source rows.
 
 ## Differences from `database-design.md` (please review)
 

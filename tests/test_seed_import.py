@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from backend.db.review import approve_product
+from backend.db.review import approve_demo_selling_price, approve_product
 from backend.db.seed import crosscheck_verified, import_catalog, import_demo_data
 from backend.models.catalog import CatalogValidationError, VerificationStatus, load_catalog_csv
 from scripts import seed_catalog
@@ -35,10 +35,11 @@ def seeded(db, rows):
 # ------------------------------------------------------------------ import basics
 def test_import_loads_all_40_products_and_sources(db, rows):
     report = import_catalog(db, rows)
-    assert report.processed == {"products": 40, "product_sources": 40}
-    assert report.inserted == {"products": 40, "product_sources": 40}
+    assert report.processed == {"products": 40, "product_sources": 40, "product_demo_prices": 40}
+    assert report.inserted == {"products": 40, "product_sources": 40, "product_demo_prices": 40}
     assert scalar(db, "SELECT COUNT(*) FROM products") == 40
     assert scalar(db, "SELECT COUNT(*) FROM product_sources") == 40
+    assert scalar(db, "SELECT COUNT(*) FROM product_demo_prices") == 40
 
 
 def test_category_and_status_split(seeded):
@@ -52,9 +53,9 @@ def test_category_and_status_split(seeded):
 def test_reimport_is_idempotent(db, rows):
     import_catalog(db, rows)
     second = import_catalog(db, rows)
-    assert second.inserted == {"products": 0, "product_sources": 0}
+    assert second.inserted == {"products": 0, "product_sources": 0, "product_demo_prices": 0}
     third = import_catalog(db, rows)
-    assert third.inserted == {"products": 0, "product_sources": 0}
+    assert third.inserted == {"products": 0, "product_sources": 0, "product_demo_prices": 0}
     assert scalar(db, "SELECT COUNT(*) FROM products") == 40
     assert scalar(db, "SELECT COUNT(*) FROM product_sources") == 40
 
@@ -63,6 +64,16 @@ def test_nothing_is_approved_after_import(seeded):
     assert scalar(seeded, "SELECT COUNT(*) FROM products WHERE team_approved") == 0
     assert scalar(seeded, "SELECT COUNT(*) FROM v_customer_products") == 0
     assert scalar(seeded, "SELECT COUNT(*) FROM v_customer_price_observations") == 0
+    assert scalar(seeded, "SELECT COUNT(*) FROM product_demo_prices WHERE status = 'approved'") == 0
+    assert scalar(seeded, "SELECT COUNT(*) FROM product_demo_prices WHERE selling_price_ils IS NOT NULL") == 0
+
+
+def test_only_confirmed_ils_sources_get_pending_proposals(seeded):
+    assert scalar(seeded, "SELECT COUNT(*) FROM product_demo_prices WHERE status = 'pending'") == 34
+    assert scalar(seeded, "SELECT COUNT(*) FROM product_demo_prices WHERE status = 'unavailable'") == 6
+    assert scalar(seeded, "SELECT proposed_price_ils FROM product_demo_prices WHERE product_id='LAP-001'") == 4950
+    assert scalar(seeded, "SELECT proposed_price_ils FROM product_demo_prices WHERE product_id='LAP-003'") == 4000
+    assert scalar(seeded, "SELECT status FROM product_demo_prices WHERE product_id='ACC-001'") == "unavailable"
 
 
 def test_candidates_are_marked_and_unapprovable(seeded):
@@ -125,9 +136,12 @@ def test_reimport_preserves_human_approval(db, rows):
     import_catalog(db, rows)
     with db.begin() as conn:
         approve_product(conn, "LAP-001", "Ali")
+        approve_demo_selling_price(conn, "LAP-001", "Ali")
     import_catalog(db, rows)
     assert scalar(db, "SELECT team_approved FROM products WHERE product_id='LAP-001'") == 1
     assert scalar(db, "SELECT reviewed_by FROM products WHERE product_id='LAP-001'") == "Ali"
+    assert scalar(db, "SELECT status FROM product_demo_prices WHERE product_id='LAP-001'") == "approved"
+    assert scalar(db, "SELECT selling_price_ils FROM product_demo_prices WHERE product_id='LAP-001'") == 4950
 
 
 def test_reimport_revokes_approval_when_no_longer_verified(db, rows):

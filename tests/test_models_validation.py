@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from backend.models.catalog import (
     CSV_COLUMNS, CatalogRow, CatalogValidationError, Currency, CurrencyStatus,
-    VerificationStatus, load_catalog_csv, validate_rows,
+    VerificationStatus, load_catalog_csv, propose_demo_selling_price, validate_rows,
 )
 from backend.models.operations import (
     DemoInventoryIn, RepairRequestCreate, RepairServiceIn, RepairSlotIn, StaffTicketCreate,
@@ -174,6 +174,15 @@ def test_price_is_exact_decimal(raw):
     parsed = CatalogRow.model_validate(_verified_laptop(raw))
     assert isinstance(parsed.listed_price, Decimal)
     assert parsed.listed_currency in set(Currency)
+
+
+def test_demo_price_proposal_uses_confirmed_ils_only():
+    rows = {row.product_id: row for row in load_catalog_csv(CATALOG)}
+    assert propose_demo_selling_price(rows["LAP-001"]) == Decimal("4950.00")
+    assert propose_demo_selling_price(rows["ACC-001"]) is None
+    assert propose_demo_selling_price(rows["LAP-007"]) is None
+    usd = rows["LAP-001"].model_copy(update={"listed_currency": Currency.USD})
+    assert propose_demo_selling_price(usd) is None
 
 
 def test_specs_are_category_specific(raw):
