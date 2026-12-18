@@ -4,7 +4,8 @@ SQLAlchemy>=2.0,<3
 PyMySQL>=1.1,<2
 cryptography>=42        # required by PyMySQL for MySQL 8 caching_sha2_password logins
 pytest>=8
-streamlit>=1.40,<2  # local model testing lab
+streamlit>=1.45,<2  # st.user and OIDC identity cookie
+Authlib>=1.3.2,<2  # Streamlit OIDC sign-in for durable conversation ownership
 python-dotenv>=1,<2  # read local lab API keys from .env
 langgraph>=1,<2  # offline agent workflow
 

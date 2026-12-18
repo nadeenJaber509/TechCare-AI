@@ -302,8 +302,13 @@ def build_agent(llm: LLM, search: Search, retrieve: Retrieve | None = None):
         if support_intent(state["question"], state.get("history", [])):
             return {"reply": {"tool_calls": [{"function": {
                 "name": "start_support_ticket", "arguments": "{}"}}]}}
+        prior = state.get("history", [])[-6:]
+        safe_history = [{"role": m["role"], "content": (
+            "Previously discussed products; search again for current prices, stock and approval."
+            if m["role"] == "assistant" and m.get("product_ids") else m["content"])}
+            for m in prior if m.get("role") in ("user", "assistant")]
         messages = [{"role": "system", "content": SYSTEM_PROMPT},
-                    *state.get("history", [])[-6:],
+                    *safe_history,
                     {"role": "user", "content": state["question"]}]
         try:
             return {"reply": llm(messages, tools)}

@@ -26,8 +26,8 @@
 .tc-logo-mark { width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#59e2c7,#5bb9dd); color: #0b2432; font: 800 22px 'Manrope', sans-serif; box-shadow: 0 8px 20px #48ceb22c; }
 .tc-logo-name { font: 800 18px 'Manrope', 'Noto Sans Arabic', sans-serif; letter-spacing: -.05em; color: #f0fbff; line-height: 1.05; }
 .tc-logo-name span { color: #79e6d4; }
-.tc-logo-sub { color: #8299a8; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; font-weight: 800; margin-top: .2rem; }
-.tc-side-label { color: #718b9d; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; margin: 1.25rem .28rem .52rem; }
+.tc-logo-sub { color: #abc2cf; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; font-weight: 800; margin-top: .2rem; }
+.tc-side-label { color: #b6ccd5; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; margin: 1.25rem .28rem .52rem; }
 .tc-conversation { background: #1b3040; border: 1px solid #315064; border-radius: 11px; padding: .72rem .83rem; color: #e5f6f7; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .tc-conversation small { display: block; color: #83aaaf; margin-top: .25rem; font-size: 10px; }
 .tc-side-item { display: flex; align-items: center; gap: .65rem; padding: .62rem .72rem; color: #a7bcc8; border-radius: 10px; font-size: 12px; }
@@ -40,10 +40,14 @@
 [class*="st-key-side-shortcuts"] [data-testid="stButton"] button:hover {
   color: #efffff; background: #1b3646; border-color: #315465;
 }
-.tc-side-note { color: #718b9d; font-size: 10px; line-height: 1.5; padding: .35rem .72rem; }
+.tc-side-note { color: #b6ccd5; font-size: 11px; line-height: 1.5; padding: .35rem .72rem; }
 .tc-side-status { border-top: 1px solid #263d4e; margin: 1.25rem .25rem 0; padding-top: 1rem; color: #a7bdca; font-size: 11px; line-height: 1.8; }
 .tc-side-status b { color: #9ce9d9; font-weight: 700; }
 .tc-side-status .tc-dot { display: inline-block; width: 7px; height: 7px; background: #4ed0ae; border-radius: 50%; margin-right: .42rem; box-shadow: 0 0 0 3px #4ed0ae20; }
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #bbd0da; line-height: 1.5; }
+[data-testid="stSidebar"] [class*="st-key-saved-conversation-"] [data-testid="stButton"] button { color: #e0f0f3; background: #1b3040; border-color: #365464; }
+[data-testid="stSidebar"] [class*="st-key-active-conversation"] [data-testid="stButton"] button { color: #f2fffc; background: #21565b; border-color: #75d7c9; box-shadow: inset 3px 0 #8cebd9; }
+[data-testid="stSidebar"] [class*="st-key-active-conversation"] [data-testid="stButton"] button:hover { background: #28676a; border-color: #a0f0de; }
 
 /* Compact chat header and voice preview. */
 .tc-overline { color: #61d9c8; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; margin-bottom: .3rem; }
@@ -82,12 +86,22 @@
 [class*="st-key-user-message-"] [data-testid="stChatMessage"], [class*="st-key-pending-user-message"] [data-testid="stChatMessage"] { margin-left: auto; margin-right: 0; background: #164c53; border-color: #32877e; border-bottom-right-radius: 5px; }
 [class*="st-key-assistant-message-"] [data-testid="stChatMessage"] { margin-left: 0; margin-right: auto; background: #1b3549; border-bottom-left-radius: 5px; }
 [class*="st-key-conversation-thread"] [data-testid="stChatMessageContent"] { min-width: 0; overflow-wrap: anywhere; }
-[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] p { color: #e5eff4; line-height: 1.65; margin-bottom: .55rem; overflow-wrap: anywhere; }
-[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] p:last-child { margin-bottom: 0; }
-[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] code { color: #b4f1e6; background: #0b1e2d; }
-[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] table { display: block; overflow-x: auto; border-collapse: collapse; max-width: 100%; }
-[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] th, [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] td { border: 1px solid #3b5869; padding: .4rem .6rem; }
-[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] th { background: #203d4f; }
+/* Fresh and restored messages use the same Markdown container. Limit text rules to
+   this container so form controls, buttons, and the composer keep their own colors. */
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] { color: #eaf4f8; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] :is(p, h1, h2, h3, h4, h5, h6, li, strong, em, blockquote, a) { color: inherit; overflow-wrap: anywhere; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p { line-height: 1.65; margin-bottom: .55rem; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p:last-child { margin-bottom: 0; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] :is(ul, ol) { color: inherit; padding-inline-start: 1.4rem; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] :is(pre, code) { color: #d5f7f0; background: #0b1e2d; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] pre { padding: .7rem .85rem; border: 1px solid #3a5c68; border-radius: 9px; overflow-x: auto; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; color: #eaf4f8; direction: inherit; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] :is(th, td) { color: #eaf4f8; border: 1px solid #496776; padding: .45rem .65rem; min-width: 8rem; white-space: normal; overflow-wrap: anywhere; word-break: normal; text-align: start; vertical-align: top; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] th { color: #f5fcff; background: #28475a; font-weight: 800; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] td { background: #193448; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] tr:nth-child(even) td { background: #1d3a4d; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stCaptionContainer"] { color: #bbd0da; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] [data-testid="stExpander"] summary { color: #eaf4f8; }
 [class*="st-key-rtl-"] [data-testid="stMarkdownContainer"], [class*="st-key-rtl-"] [data-testid="stCaptionContainer"] { direction: rtl; text-align: right; }
 [class*="st-key-rtl-"] [data-testid="stMarkdownContainer"] { unicode-bidi: plaintext; overflow-wrap: anywhere; }
 [class*="st-key-rtl-"] [data-testid="stMarkdownContainer"] ul, [class*="st-key-rtl-"] [data-testid="stMarkdownContainer"] ol { padding-right: 1.4rem; padding-left: 0; }
@@ -141,13 +155,13 @@
 @keyframes tc-pulse { from { opacity: .35; transform: translateY(0); } to { opacity: 1; transform: translateY(-3px); } }
 
 /* Verified catalog records presented without fabricated imagery. */
-.tc-products-heading { color: #83bdbd; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin: .5rem 0 .25rem; }
+.tc-products-heading { color: #b3d8d9; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin: .5rem 0 .25rem; }
 [class*="st-key-product-card-"] { background: #132e3e; border: 1px solid #345566; border-radius: 12px; padding: .72rem .88rem; margin: .35rem 0; }
 [class*="st-key-product-card-"] [data-testid="stMarkdownContainer"] p { margin: 0; }
 .tc-product-name { color: #ecfaf9; font-size: 13px; font-weight: 800; line-height: 1.4; }
 .tc-product-price { color: #8cebd9; font-size: 14px; font-weight: 800; white-space: nowrap; }
-.tc-product-meta { color: #9eb8c4; font-size: 11px; line-height: 1.5; margin-top: .25rem; }
-.tc-product-stock { color: #b0d9d2; font-size: 11px; font-weight: 700; margin-top: .35rem; }
+.tc-product-meta { color: #bfd3dc; font-size: 11px; line-height: 1.5; margin-top: .25rem; }
+.tc-product-stock { color: #c2e5dc; font-size: 11px; font-weight: 700; margin-top: .35rem; }
 
 [class*="st-key-booking-panel"] { background: #172e40; border: 1px solid #39576b; border-radius: 14px; padding: 1rem 1.2rem; margin-top: 1rem; }
 .tc-booking-heading { color: #a5e8dc; font: 800 14px 'Manrope', 'Noto Sans Arabic', sans-serif; margin-bottom: .25rem; }
@@ -155,6 +169,10 @@
 [class*="st-key-booking-panel"] [data-testid="stForm"] { background: #1b3749; border: 1px solid #3b5c6c; border-radius: 12px; padding: 1rem; }
 [class*="st-key-ticket-panel"] { background: #172e40; border: 1px solid #3a726e; border-radius: 14px; padding: 1rem 1.2rem; margin-top: 1rem; color: #e7f2f5; }
 [class*="st-key-ticket-panel"] [data-testid="stForm"] { background: #1b3749; border: 1px solid #3b5c6c; border-radius: 12px; padding: 1rem; }
+[class*="st-key-booking-panel"] [data-testid="stFormSubmitButton"] button,
+[class*="st-key-ticket-panel"] [data-testid="stFormSubmitButton"] button { color: #f4fffd; background: #276d70; border: 1px solid #68c7ba; font-weight: 700; }
+[class*="st-key-booking-panel"] [data-testid="stFormSubmitButton"] button:hover,
+[class*="st-key-ticket-panel"] [data-testid="stFormSubmitButton"] button:hover { color: #fff; background: #318487; border-color: #91e5d7; }
 .tc-ticket-help { color: #a9c1cb; font-size: 12px; line-height: 1.5; margin: 0 0 .8rem; }
 .tc-ticket-required { color: #80e5d2; font-weight: 800; }
 .tc-ticket-review { background: #132c3d; border: 1px solid #3b6471; border-radius: 13px; padding: .9rem 1rem; margin: .15rem 0 .85rem; color: #ecf7f9; }

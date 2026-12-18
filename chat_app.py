@@ -2,6 +2,9 @@
 from functools import partial
 from html import escape
 from pathlib import Path
+import uuid
+import os
+import hashlib
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -12,11 +15,14 @@ load_dotenv(Path(__file__).with_name(".env"))
 from backend.agent.shop_agent import build_agent, groq_llm, is_arabic  # noqa: E402
 from backend.agent.support_flow import support_intent  # noqa: E402
 from backend.db.connection import get_engine  # noqa: E402
+from backend.db.conversations import ConversationRepository, ConversationAccessError, new_owner_token  # noqa: E402
+from backend.db.owner_identity import oidc_owner_token, InvalidIdentity  # noqa: E402
 from backend.rag.retriever import E5Embedder, PolicyRetriever  # noqa: E402
 from backend.tools.products import search_products, get_product  # noqa: E402
 from backend.agent.product_context import (
     is_product_followup,
     recommend_from_context,
+    restore_product_ids,
 )
 from booking_form import open_booking, render_booking  # noqa: E402
 from ticket_form import open_ticket, render_ticket  # noqa: E402
@@ -48,8 +54,17 @@ def show(text: str, key: str) -> None:
 def new_chat() -> None:
     """Start a fresh conversation without carrying recommendation or booking state."""
     for key in ("history", "last_product_ids", "trace", "booking", "ticket", "session_id",
-                "voice_preview_open", "queued_prompt"):
+                "voice_preview_open", "queued_prompt", "pending_question", "pending_turn_key",
+                "conversation_page"):
         st.session_state.pop(key, None)
+
+
+def resume_chat(sid: str) -> None:
+    """Load only an owner-scoped thread; recheck saved product IDs against approved views."""
+    loaded = repo.load(owner_token, sid)
+    approved = restore_product_ids(loaded, lambda pid: get_product(engine(), pid))
+    new_chat()
+    st.session_state.update(history=loaded, session_id=sid, last_product_ids=approved)
 
 
 def queue_prompt(prompt: str) -> None:
@@ -111,6 +126,41 @@ st.set_page_config(page_title="TechCare AI | Support", page_icon="✦", layout="
                    initial_sidebar_state="expanded")
 st.markdown(f"<style>{APP_CSS}</style>", unsafe_allow_html=True)  # static local stylesheet
 
+auth_mode = os.getenv("TECHCARE_AUTH_MODE", "demo").lower()
+if auth_mode not in ("demo", "oidc"):
+    st.error("Invalid authentication mode. / إعداد تسجيل الدخول غير صالح.")
+    st.stop()
+if auth_mode == "oidc":
+    try:
+        auth_configured = "auth" in st.secrets
+    except FileNotFoundError:
+        auth_configured = False
+    if not auth_configured:
+        st.error("OIDC is not configured. / تسجيل الدخول غير مهيأ.")
+        st.stop()
+    if not st.user.is_logged_in:
+        st.info("Sign in to access saved conversations. / سجل الدخول للوصول إلى المحادثات المحفوظة.")
+        if st.button("Sign in / تسجيل الدخول"):
+            st.login()
+        st.stop()
+    try:
+        owner_token = oidc_owner_token(st.user.to_dict(), os.getenv("TECHCARE_OWNER_SECRET", ""))
+    except InvalidIdentity:
+        st.error("Your sign-in has expired or is incomplete. / انتهت صلاحية تسجيل الدخول أو أنه غير مكتمل.")
+        if st.button("Sign out / تسجيل الخروج"):
+            st.logout()
+        st.stop()
+else:
+    owner_token = st.session_state.setdefault("conversation_owner_token", new_owner_token())
+owner_fingerprint = hashlib.sha256(owner_token.encode("utf-8")).hexdigest()
+if st.session_state.get("active_owner_fingerprint") not in (None, owner_fingerprint):
+    new_chat()
+st.session_state["active_owner_fingerprint"] = owner_fingerprint
+try:
+    repo = ConversationRepository(engine())
+except (RuntimeError, SQLAlchemyError):
+    st.error("Conversation database is unavailable. / قاعدة بيانات المحادثات غير متاحة.")
+    st.stop()
 history = st.session_state.setdefault("history", [])
 with st.sidebar:
     st.markdown(
@@ -123,12 +173,39 @@ with st.sidebar:
         new_chat()
         st.rerun()
     st.markdown('<div class="tc-side-label">Conversation</div>', unsafe_allow_html=True)
-    first_question = next((item["content"] for item in history if item["role"] == "user"), None)
-    title = (first_question[:44] + "…") if first_question and len(first_question) > 44 else (first_question or "New conversation")
-    st.markdown(
-        f'<div class="tc-conversation">◌ &nbsp;{escape(title)}<small>Current conversation</small></div>',
-        unsafe_allow_html=True,
-    )
+    conversation_page = st.session_state.setdefault("conversation_page", 0)
+    try:
+        conversation_rows = repo.list(owner_token, limit=51, offset=conversation_page * 50)
+        conversations = conversation_rows[:50]
+    except SQLAlchemyError:
+        conversation_rows = []
+        conversations = []
+        st.error("Could not load conversations. / تعذر تحميل المحادثات.")
+    if not conversations:
+        st.caption("No saved chats for this account or browser session. / لا توجد محادثات محفوظة لهذا الحساب أو جلسة المتصفح.")
+    for conversation in conversations:
+        sid = conversation["session_id"]
+        active = sid == str(st.session_state.get("session_id", ""))
+        with st.container(key="active-conversation" if active else f"saved-conversation-{sid}"):
+            if st.button(("●  " if active else "○  ") + conversation["title"][:44],
+                         key=f"conversation-{sid}", use_container_width=True):
+                try:
+                    resume_chat(sid)
+                    st.rerun()
+                except (SQLAlchemyError, ConversationAccessError):
+                    st.error("Could not open conversation. / تعذر فتح المحادثة.")
+    if conversation_page > 0 and st.button("← Previous / السابق", key="conversation-previous"):
+        st.session_state["conversation_page"] -= 1
+        st.rerun()
+    if len(conversation_rows) > 50 and st.button("Next / التالي →", key="conversation-next"):
+        st.session_state["conversation_page"] += 1
+        st.rerun()
+    if auth_mode == "oidc":
+        st.caption("Saved chats follow this signed-in account. / المحادثات المحفوظة مرتبطة بهذا الحساب.")
+        if st.button("Sign out / تسجيل الخروج", key="conversation-sign-out"):
+            st.logout()
+    else:
+        st.caption("Chats can be resumed during this browser session. / يمكن استئناف المحادثات خلال جلسة المتصفح هذه.")
     st.markdown('<div class="tc-side-label">Explore with chat</div>', unsafe_allow_html=True)
     with st.container(key="side-shortcuts"):
         if st.button("▦  Products", key="shortcut-products", use_container_width=True):
@@ -191,6 +268,9 @@ with st.container(key="conversation-panel"):
 
     question = st.session_state.pop("queued_prompt", None) or typed_question
     if question:
+        if st.session_state.get("pending_question") != question:
+            st.session_state["pending_question"] = question
+            st.session_state["pending_turn_key"] = str(uuid.uuid4())
         with thread:
             with st.container(key="pending-user-message"):
                 with st.chat_message("user", avatar="👤"):
@@ -204,7 +284,9 @@ with st.container(key="conversation-panel"):
         previous_ids = st.session_state.get("last_product_ids", [])
         product_ids = []
 
-        if previous_ids and is_product_followup(question) and not support_intent(question, list(history)):
+        policy_words = ("warranty", "return", "repair", "delivery", "payment", "hours",
+                        "ضمان", "إرجاع", "صيانة", "توصيل", "دفع", "دوام")
+        if previous_ids and is_product_followup(question) and not support_intent(question, list(history)) and not any(word in question.lower() for word in policy_words):
             try:
                 products = [
                     get_product(engine(), pid)
@@ -227,6 +309,7 @@ with st.container(key="conversation-panel"):
                         "results": [p.product_id for p in products]
                     }
                 }
+                product_ids = [p.product_id for p in products]
 
             except Exception:
                 result = {
@@ -258,10 +341,25 @@ with st.container(key="conversation-panel"):
                 st.session_state["last_product_ids"] = list(
                     dict.fromkeys(product_ids)
                 )
+        try:
+            sid = st.session_state.get("session_id")
+            if not sid:
+                sid = repo.create_with_exchange(owner_token, question, result["answer"],
+                                                list(dict.fromkeys(product_ids)),
+                                                st.session_state["pending_turn_key"])
+                st.session_state["session_id"] = sid
+            else:
+                repo.save_exchange(owner_token, str(sid), question, result["answer"],
+                                   list(dict.fromkeys(product_ids)), st.session_state["pending_turn_key"])
+        except (SQLAlchemyError, ConversationAccessError, ValueError):
+            st.error("Message could not be saved. Please retry. / تعذر حفظ الرسالة. حاول مرة أخرى.")
+            st.stop()
         history.append({"role": "user", "content": question})
         history.append({"role": "assistant", "content": result["answer"],
                         "product_ids": list(dict.fromkeys(product_ids)), "arabic": is_arabic(question)})
         st.session_state["trace"] = result.get("trace", {})
+        st.session_state.pop("pending_question", None)
+        st.session_state.pop("pending_turn_key", None)
         if result.get("booking") is not None:
             open_booking(result["booking"], is_arabic(question))
         if result.get("support_ticket") is not None:
@@ -292,8 +390,16 @@ with st.container(key="conversation-panel"):
         for index, message in enumerate(history):
             with st.container(key=f"{message['role']}-message-{index}"):
                 with st.chat_message(message["role"], avatar="🤖" if message["role"] == "assistant" else "👤"):
-                    show(message["content"], f"msg{index}")
+                    product_listing = (message["role"] == "assistant" and message.get("product_ids")
+                                       and message["content"].startswith(("Here is what I found:", "هاد اللي لقيته عنا:")))
+                    if product_listing:
+                        st.markdown("Approved products / المنتجات المعتمدة")
+                        with st.expander("Original reply / الرد الأصلي"):
+                            show(message["content"], f"msg{index}")
+                    else:
+                        show(message["content"], f"msg{index}")
                     if message["role"] == "assistant" and message.get("product_ids"):
+                        st.caption("Past reply; current product details appear below. / رد سابق؛ التفاصيل الحالية أدناه.")
                         render_product_cards(message["product_ids"], message.get("arabic", False), index)
 
     with actions:
@@ -309,6 +415,3 @@ with st.container(key="conversation-panel"):
                             '<div class="tc-booking-copy">A store team member can follow up using your contact details.</div>',
                             unsafe_allow_html=True)
                 render_ticket(engine())
-        if st.session_state.get("trace"):
-            with st.expander("Technical trace"):
-                st.json(st.session_state["trace"])
