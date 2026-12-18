@@ -68,6 +68,7 @@
 
 /* Conversation is the visual center. Streamlit still owns all interactive elements. */
 [class*="st-key-conversation-panel"] { min-width: 0; background: #122334; border: 1px solid #2a4152; border-radius: 18px; padding: 1.3rem 1.45rem 1.3rem; box-shadow: 0 22px 60px #020b1642, inset 0 1px #ffffff08; }
+[class*="st-key-conversation-thread"], [class*="st-key-conversation-actions"] { min-width: 0; }
 .tc-thread-label { color: #718fa1; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; margin: 0 0 .65rem; }
 .tc-welcome { text-align: center; padding: 1.3rem .5rem .7rem; }
 .tc-welcome-mark { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 14px; background: #1b4a55; border: 1px solid #397a7d; color: #8de9d7; font: 800 25px 'Manrope', sans-serif; box-shadow: 0 8px 25px #05131e5c; margin-bottom: .8rem; }
@@ -77,9 +78,10 @@
 [class*="st-key-suggestion-grid"] { max-width: 660px; margin: .25rem auto 1rem; }
 [class*="st-key-suggestion-grid"] [data-testid="stButton"] button { width: 100%; min-height: 42px; border: 1px solid #34586a; border-radius: 10px; background: #1a3445; color: #d5eef0; text-align: left; font-size: 12px; font-weight: 650; white-space: normal; }
 [class*="st-key-suggestion-grid"] [data-testid="stButton"] button:hover { border-color: #62b7b0; background: #214457; color: #fff; }
-[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] { max-width: 88%; border-radius: 14px; border: 1px solid #31495b; background: #1c3143; padding: .85rem 1rem; margin: .42rem 0 .92rem; box-shadow: 0 5px 14px #07131e1c; }
-[class*="st-key-user-message-"] [data-testid="stChatMessage"] { margin-left: auto; background: #164950; border-color: #2e7374; }
-[class*="st-key-assistant-message-"] [data-testid="stChatMessage"] { margin-right: auto; background: #1c3143; border-color: #31495b; }
+[class*="st-key-conversation-thread"] [data-testid="stChatMessage"] { width: fit-content; max-width: min(88%, 780px); min-width: 0; border-radius: 16px; border: 1px solid #36566a; background: #1b3549; padding: .75rem .95rem; margin: .45rem 0 .8rem; box-shadow: 0 8px 24px #06152247; }
+[class*="st-key-user-message-"] [data-testid="stChatMessage"], [class*="st-key-pending-user-message"] [data-testid="stChatMessage"] { margin-left: auto; margin-right: 0; background: #164c53; border-color: #32877e; border-bottom-right-radius: 5px; }
+[class*="st-key-assistant-message-"] [data-testid="stChatMessage"] { margin-left: 0; margin-right: auto; background: #1b3549; border-bottom-left-radius: 5px; }
+[class*="st-key-conversation-thread"] [data-testid="stChatMessageContent"] { min-width: 0; overflow-wrap: anywhere; }
 [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] p { color: #e5eff4; line-height: 1.65; margin-bottom: .55rem; overflow-wrap: anywhere; }
 [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] p:last-child { margin-bottom: 0; }
 [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] code { color: #b4f1e6; background: #0b1e2d; }
@@ -87,16 +89,56 @@
 [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] th, [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] td { border: 1px solid #3b5869; padding: .4rem .6rem; }
 [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] th { background: #203d4f; }
 [class*="st-key-rtl-"] [data-testid="stMarkdownContainer"], [class*="st-key-rtl-"] [data-testid="stCaptionContainer"] { direction: rtl; text-align: right; }
+[class*="st-key-rtl-"] [data-testid="stMarkdownContainer"] { unicode-bidi: plaintext; overflow-wrap: anywhere; }
 [class*="st-key-rtl-"] [data-testid="stMarkdownContainer"] ul, [class*="st-key-rtl-"] [data-testid="stMarkdownContainer"] ol { padding-right: 1.4rem; padding-left: 0; }
 [class*="st-key-rtl-"] [data-testid="stWidgetLabel"] { direction: rtl; text-align: right; }
 [class*="st-key-rtl-"] input, [class*="st-key-rtl-"] textarea, [class*="st-key-rtl-"] [data-baseweb="select"] { direction: rtl; }
-[class*="st-key-composer"] { border-top: 1px solid #2a4758; padding-top: .85rem; margin-top: .55rem; }
-[class*="st-key-composer"] [data-testid="stChatInput"] { background: #193248; border: 1px solid #38576a; border-radius: 13px; box-shadow: 0 8px 22px #020a1545; }
-[class*="st-key-composer"] [data-testid="stChatInput"]:focus-within { border-color: #6dcfc5; box-shadow: 0 0 0 3px #6dcfc526; }
-[class*="st-key-composer"] [data-testid="stChatInputTextArea"] { background: transparent; color: #f2f8fa; unicode-bidi: plaintext; }
-[class*="st-key-composer"] [data-testid="stChatInputTextArea"]::placeholder { color: #90aab7; }
-[class*="st-key-composer"] [data-testid="stChatInputSubmitButton"] { color: #78e5d1; border-radius: 9px; }
-[class*="st-key-composer"] [data-testid="stChatInputSubmitButton"]:hover { color: #b6fff1; background: #295162; }
+/* Streamlit provides an outer chat-input wrapper and an inner themed surface.
+   Keep the wrapper transparent; the inner native surface is the only composer. */
+[class*="st-key-conversation-panel"] [data-testid="stChatInput"] {
+  width: 100%; min-width: 0; margin-top: 1rem; background: transparent;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInput"] > div {
+  box-sizing: border-box; min-height: 56px; padding: .6rem .7rem .6rem 1rem;
+  background: #142c40; border: 1px solid #46697a; border-radius: 14px;
+  box-shadow: none; color: #f4fbff;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInput"] > div:hover {
+  border-color: #67aaa8;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInput"] > div:focus-within {
+  border-color: #79d9ca; box-shadow: 0 0 0 3px #69d7c52b;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInputTextArea"] {
+  color: #f4fbff; -webkit-text-fill-color: #f4fbff; caret-color: #8aefdb;
+  background: transparent; unicode-bidi: plaintext; text-align: start;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInputTextArea"]::placeholder {
+  color: #a9bec9; -webkit-text-fill-color: #a9bec9; opacity: 1;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInputTextArea"]:disabled {
+  color: #8aa4b2; -webkit-text-fill-color: #8aa4b2;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInputSubmitButton"] {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px;
+  background: #267c7b; color: #f5fffd; box-shadow: none;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInputSubmitButton"]:hover:not(:disabled) {
+  background: #359891; color: #fff;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInputSubmitButton"]:focus-visible {
+  outline: none; box-shadow: 0 0 0 3px #85e8d969;
+}
+[class*="st-key-conversation-panel"] [data-testid="stChatInputSubmitButton"]:disabled {
+  background: #244456; color: #819da7; box-shadow: none;
+}
+.tc-loading { display: flex; align-items: center; gap: .7rem; width: fit-content; margin: .25rem 0 .8rem; padding: .7rem .95rem; color: #b4d9df; background: #1b3549; border: 1px solid #36566a; border-radius: 14px; font-size: 12px; font-weight: 700; }
+.tc-loading-dots { display: inline-flex; align-items: center; gap: 3px; }
+.tc-loading-dots i { width: 5px; height: 5px; border-radius: 50%; background: #7ce4d0; animation: tc-pulse 1s infinite alternate; }
+.tc-loading-dots i:nth-child(2) { animation-delay: .2s; }
+.tc-loading-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes tc-pulse { from { opacity: .35; transform: translateY(0); } to { opacity: 1; transform: translateY(-3px); } }
 
 /* Verified catalog records presented without fabricated imagery. */
 .tc-products-heading { color: #83bdbd; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin: .5rem 0 .25rem; }
@@ -111,11 +153,46 @@
 .tc-booking-heading { color: #a5e8dc; font: 800 14px 'Manrope', 'Noto Sans Arabic', sans-serif; margin-bottom: .25rem; }
 .tc-booking-copy { color: #a4bac6; font-size: 11px; margin-bottom: .65rem; }
 [class*="st-key-booking-panel"] [data-testid="stForm"] { background: #1b3749; border: 1px solid #3b5c6c; border-radius: 12px; padding: 1rem; }
+[class*="st-key-ticket-panel"] { background: #172e40; border: 1px solid #3a726e; border-radius: 14px; padding: 1rem 1.2rem; margin-top: 1rem; color: #e7f2f5; }
+[class*="st-key-ticket-panel"] [data-testid="stForm"] { background: #1b3749; border: 1px solid #3b5c6c; border-radius: 12px; padding: 1rem; }
+.tc-ticket-help { color: #a9c1cb; font-size: 12px; line-height: 1.5; margin: 0 0 .8rem; }
+.tc-ticket-required { color: #80e5d2; font-weight: 800; }
+.tc-ticket-review { background: #132c3d; border: 1px solid #3b6471; border-radius: 13px; padding: .9rem 1rem; margin: .15rem 0 .85rem; color: #ecf7f9; }
+.tc-ticket-review h3 { color: #a7eadc; font: 800 14px/1.35 'Manrope', 'Noto Sans Arabic', sans-serif; margin: 0 0 .55rem; }
+.tc-ticket-review dl { margin: 0; }
+.tc-ticket-row { display: grid; grid-template-columns: minmax(90px, 125px) minmax(0, 1fr); gap: .7rem; align-items: start; padding: .45rem 0; border-top: 1px solid #ffffff14; }
+.tc-ticket-row dt { color: #9ab5c2; font-size: 12px; font-weight: 700; line-height: 1.5; }
+.tc-ticket-row dd { color: #f2f9fc; font-size: 13px; font-weight: 600; line-height: 1.55; margin: 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_confirm"] button,
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_review"] button { min-height: 42px; width: 100%; padding: .55rem .8rem; border: 1px solid #64ccbb; border-radius: 10px; background: #52c9b5; color: #0b2631; font-weight: 800; box-shadow: none; }
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_confirm"] button:hover,
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_review"] button:hover { background: #82e4d1; border-color: #82e4d1; color: #09232b; }
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_edit"] button { min-height: 42px; width: 100%; padding: .55rem .8rem; border: 1px solid #52808b; border-radius: 10px; background: #1b3949; color: #d9f0f1; font-weight: 700; box-shadow: none; }
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_edit"] button:hover { background: #275263; border-color: #70aeb1; color: #fff; }
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_cancel"] button { min-height: 42px; width: 100%; padding: .55rem .8rem; border: 1px solid #405b6b; border-radius: 10px; background: #203445; color: #bed1da; font-weight: 700; box-shadow: none; }
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_cancel"] button:hover { background: #2b4556; border-color: #668391; color: #f2f8fa; }
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_confirm"] button:focus-visible,
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_review"] button:focus-visible,
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_edit"] button:focus-visible,
+[class*="st-key-ticket-panel"] [class*="st-key-ticket_cancel"] button:focus-visible { outline: 2px solid #9be9da; outline-offset: 2px; }
+[class*="st-key-ticket-panel"] [data-testid="stAlert"] { background: #3b2e3c; border: 1px solid #9e6474; color: #ffe6e8; }
+[class*="st-key-booking-panel"], [class*="st-key-ticket-panel"] { color: #e7f2f5; }
+[class*="st-key-booking-panel"] [data-testid="stForm"] input,
+[class*="st-key-booking-panel"] [data-testid="stForm"] textarea,
+[class*="st-key-ticket-panel"] [data-testid="stForm"] input,
+[class*="st-key-ticket-panel"] [data-testid="stForm"] textarea { background: #122b3d; color: #f0f8fb; caret-color: #88ffe0; border-color: #476577; }
+[class*="st-key-booking-panel"] [data-testid="stForm"] input::placeholder,
+[class*="st-key-booking-panel"] [data-testid="stForm"] textarea::placeholder,
+[class*="st-key-ticket-panel"] [data-testid="stForm"] input::placeholder,
+[class*="st-key-ticket-panel"] [data-testid="stForm"] textarea::placeholder { color: #a3b9c5; }
+[class*="st-key-booking-panel"] [data-testid="stWidgetLabel"], [class*="st-key-ticket-panel"] [data-testid="stWidgetLabel"] { color: #d9eaf0; }
 
 @media (max-width: 760px) {
   [data-testid="stMainBlockContainer"] { padding: .9rem .7rem 2rem; }
   [class*="st-key-conversation-panel"] { padding: .9rem .75rem 1.1rem; }
-  [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] { max-width: 98%; }
+  [class*="st-key-conversation-panel"] [data-testid="stChatInput"] > div { padding: .5rem .5rem .5rem .75rem; }
+  .tc-ticket-row { grid-template-columns: 1fr; gap: .1rem; }
+  [class*="st-key-conversation-thread"] [data-testid="stChatMessage"] { max-width: 98%; }
   .tc-welcome { padding: .8rem .2rem .5rem; }
   [class*="st-key-suggestion-grid"] [data-testid="stButton"] button { font-size: 11px; padding: .45rem .6rem; }
   .tc-title { font-size: 18px; }

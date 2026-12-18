@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from enum import Enum
+import re
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -130,3 +131,21 @@ class StaffTicketCreate(BaseModel):
     reason: str = Field(min_length=1, max_length=255)
     summary: str = Field(min_length=1, max_length=4000)
     status: TicketStatus = TicketStatus.OPEN
+
+
+class SupportTicketForm(BaseModel):
+    """Customer details reviewed before creating a staff ticket."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=2, max_length=60)
+    contact: str = Field(min_length=5, max_length=120)
+    issue: str = Field(min_length=3, max_length=2000)
+    device_or_order: str | None = Field(default=None, max_length=120)
+
+    @field_validator("contact")
+    @classmethod
+    def _contact(cls, value: str) -> str:
+        phone = re.sub(r"[\s()+-]", "", value)
+        if re.fullmatch(r"\d{8,15}", phone) or re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+            return value
+        raise ValueError("provide a phone number or email address")

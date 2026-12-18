@@ -43,7 +43,7 @@ The assistant is planned to help customers find electronics, distinguish between
 
 ## MVP scope
 
-The table below is the target scope. The local prototype covers text chat, product lookup, policy retrieval, and confirmed repair booking. Voice, support tickets, persistent chat history, and production deployment are not implemented in this phase.
+The table below is the target scope. The local prototype covers text chat, product lookup, policy retrieval, confirmed repair booking, and confirmed support tickets. Voice, persistent chat history, and production deployment are not implemented in this phase.
 
 | Committed MVP | Optional if time allows | Out of scope |
 | --- | --- | --- |

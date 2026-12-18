@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 load_dotenv(Path(__file__).with_name(".env"))
 
 from backend.agent.shop_agent import build_agent, groq_llm, is_arabic  # noqa: E402
+from backend.agent.support_flow import support_intent  # noqa: E402
 from backend.db.connection import get_engine  # noqa: E402
 from backend.rag.retriever import E5Embedder, PolicyRetriever  # noqa: E402
 from backend.tools.products import search_products, get_product  # noqa: E402
@@ -18,6 +19,7 @@ from backend.agent.product_context import (
     recommend_from_context,
 )
 from booking_form import open_booking, render_booking  # noqa: E402
+from ticket_form import open_ticket, render_ticket  # noqa: E402
 
 
 MIN_SIMILARITY = 0.80   # chosen on the 30 development questions (scripts/eval_rag.py)
@@ -28,7 +30,7 @@ def engine():
     return get_engine()
 
 
-@st.cache_resource(show_spinner="Loading...")
+@st.cache_resource(show_spinner=False)
 def load_agent():
     retriever = PolicyRetriever(E5Embedder(), min_similarity=MIN_SIMILARITY)
     return build_agent(groq_llm, partial(search_products, engine()), partial(retriever.retrieve_policy, k=5))
@@ -45,7 +47,7 @@ def show(text: str, key: str) -> None:
 
 def new_chat() -> None:
     """Start a fresh conversation without carrying recommendation or booking state."""
-    for key in ("history", "last_product_ids", "trace", "booking", "session_id",
+    for key in ("history", "last_product_ids", "trace", "booking", "ticket", "session_id",
                 "voice_preview_open", "queued_prompt"):
         st.session_state.pop(key, None)
 
@@ -135,6 +137,8 @@ with st.sidebar:
             queue_prompt("What are your store policies?")
         if st.button("◇  Repair Booking", key="shortcut-booking", use_container_width=True):
             queue_prompt("I want to book a repair. Please help me get started.")
+        if st.button("✧  Support Ticket", key="shortcut-ticket", use_container_width=True):
+            queue_prompt("I need human support. Please open a support ticket.")
     st.markdown(
         '<div class="tc-side-note">Shortcuts ask the assistant directly.</div>'
         '<div class="tc-side-status"><div><i class="tc-dot"></i><b>Demo workspace</b></div>'
@@ -147,7 +151,7 @@ with header:
     st.markdown(
         '<div class="tc-overline">TechCare / Customer support</div>'
         '<h1 class="tc-title">AI Assistant</h1>'
-        '<div class="tc-subtitle">Product guidance, store policies and repair support</div>',
+        '<div class="tc-subtitle">Product guidance, store policies, repairs and human support</div>',
         unsafe_allow_html=True,
     )
 with status:
@@ -179,53 +183,28 @@ if st.session_state.get("voice_preview_open"):
 
 with st.container(key="conversation-panel"):
     st.markdown('<div class="tc-thread-label">Conversation / المحادثة</div>', unsafe_allow_html=True)
-    if not history:
-        st.markdown(
-            '<div class="tc-welcome"><div class="tc-welcome-mark">✦</div>'
-            '<div class="tc-welcome-title">How can I help today?</div>'
-            '<div class="tc-welcome-copy">Explore products, check store policies, or arrange a repair.'
-            '<span dir="rtl">اسألني عن المنتجات أو سياسات المتجر أو حجز الصيانة.</span></div></div>',
-            unsafe_allow_html=True,
-        )
-        with st.container(key="suggestion-grid"):
-            left, right = st.columns(2, gap="small")
-            with left:
-                if st.button("Find a laptop under 4000 ILS ↗", key="suggest-laptops", use_container_width=True):
-                    queue_prompt("Show me laptops under 4000 ILS.")
-                if st.button("Ask about returns ↗", key="suggest-returns", use_container_width=True):
-                    queue_prompt("What is your return policy?")
-            with right:
-                if st.button("Book a repair ↗", key="suggest-repair", use_container_width=True):
-                    queue_prompt("I want to book a repair. Please help me get started.")
-                if st.button("نصائح لاختيار هاتف ↗", key="suggest-arabic", use_container_width=True):
-                    queue_prompt("ساعدني أختار هاتف مناسب.")
-    for index, message in enumerate(history):
-        with st.container(key=f"{message['role']}-message-{index}"):
-            with st.chat_message(message["role"], avatar="🤖" if message["role"] == "assistant" else None):
-                show(message["content"], f"msg{index}")
-                if message["role"] == "assistant" and message.get("product_ids"):
-                    render_product_cards(message["product_ids"], message.get("arabic", False), index)
-    if st.session_state.get("booking"):
-        with st.container(key="booking-panel"):
-            st.markdown('<div class="tc-booking-heading">Repair booking / حجز الصيانة</div>'
-                        '<div class="tc-booking-copy">Review the details before confirming your request.</div>',
-                        unsafe_allow_html=True)
-            render_booking(engine())
-    if st.session_state.get("trace"):
-        with st.expander("Technical trace"):
-            st.json(st.session_state["trace"])
-    with st.container(key="composer"):
-        typed_question = st.chat_input("اكتب سؤالك / Ask a question")
+    # These containers reserve real positions in the panel. They can be populated after
+    # chat_input returns, so a pending reply never escapes to the page below.
+    thread = st.container(key="conversation-thread")
+    actions = st.container(key="conversation-actions")
+    typed_question = st.chat_input("اكتب سؤالك / Ask a question")
 
-question = st.session_state.pop("queued_prompt", None) or typed_question
-if question:
-    with st.chat_message("user"):
-        show(question, f"msg{len(history)}")
-    with st.spinner("..."):
+    question = st.session_state.pop("queued_prompt", None) or typed_question
+    if question:
+        with thread:
+            with st.container(key="pending-user-message"):
+                with st.chat_message("user", avatar="👤"):
+                    show(question, f"msg{len(history)}")
+            st.markdown(
+                '<div class="tc-loading" role="status" aria-live="polite">'
+                '<span class="tc-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+                'Thinking / لحظات من فضلك</div>',
+                unsafe_allow_html=True,
+            )
         previous_ids = st.session_state.get("last_product_ids", [])
         product_ids = []
 
-        if previous_ids and is_product_followup(question):
+        if previous_ids and is_product_followup(question) and not support_intent(question, list(history)):
             try:
                 products = [
                     get_product(engine(), pid)
@@ -279,10 +258,57 @@ if question:
                 st.session_state["last_product_ids"] = list(
                     dict.fromkeys(product_ids)
                 )
-    history.append({"role": "user", "content": question})
-    history.append({"role": "assistant", "content": result["answer"],
-                    "product_ids": list(dict.fromkeys(product_ids)), "arabic": is_arabic(question)})
-    st.session_state["trace"] = result.get("trace", {})
-    if result.get("booking") is not None:
-        open_booking(result["booking"], is_arabic(question))
-    st.rerun()
+        history.append({"role": "user", "content": question})
+        history.append({"role": "assistant", "content": result["answer"],
+                        "product_ids": list(dict.fromkeys(product_ids)), "arabic": is_arabic(question)})
+        st.session_state["trace"] = result.get("trace", {})
+        if result.get("booking") is not None:
+            open_booking(result["booking"], is_arabic(question))
+        if result.get("support_ticket") is not None:
+            open_ticket(is_arabic(question))
+        st.rerun()
+
+    with thread:
+        if not history:
+            st.markdown(
+                '<div class="tc-welcome"><div class="tc-welcome-mark">✦</div>'
+                '<div class="tc-welcome-title">How can I help today?</div>'
+                '<div class="tc-welcome-copy">Explore products, check store policies, or arrange a repair.'
+                '<span dir="rtl">اسألني عن المنتجات أو سياسات المتجر أو حجز الصيانة.</span></div></div>',
+                unsafe_allow_html=True,
+            )
+            with st.container(key="suggestion-grid"):
+                left, right = st.columns(2, gap="small")
+                with left:
+                    if st.button("Find a laptop under 4000 ILS ↗", key="suggest-laptops", use_container_width=True):
+                        queue_prompt("Show me laptops under 4000 ILS.")
+                    if st.button("Ask about returns ↗", key="suggest-returns", use_container_width=True):
+                        queue_prompt("What is your return policy?")
+                with right:
+                    if st.button("Book a repair ↗", key="suggest-repair", use_container_width=True):
+                        queue_prompt("I want to book a repair. Please help me get started.")
+                    if st.button("نصائح لاختيار هاتف ↗", key="suggest-arabic", use_container_width=True):
+                        queue_prompt("ساعدني أختار هاتف مناسب.")
+        for index, message in enumerate(history):
+            with st.container(key=f"{message['role']}-message-{index}"):
+                with st.chat_message(message["role"], avatar="🤖" if message["role"] == "assistant" else "👤"):
+                    show(message["content"], f"msg{index}")
+                    if message["role"] == "assistant" and message.get("product_ids"):
+                        render_product_cards(message["product_ids"], message.get("arabic", False), index)
+
+    with actions:
+        if st.session_state.get("booking"):
+            with st.container(key="booking-panel"):
+                st.markdown('<div class="tc-booking-heading">Repair booking / حجز الصيانة</div>'
+                            '<div class="tc-booking-copy">Review the details before confirming your request.</div>',
+                            unsafe_allow_html=True)
+                render_booking(engine())
+        if st.session_state.get("ticket"):
+            with st.container(key="ticket-panel"):
+                st.markdown('<div class="tc-booking-heading">Support ticket / تذكرة دعم</div>'
+                            '<div class="tc-booking-copy">A store team member can follow up using your contact details.</div>',
+                            unsafe_allow_html=True)
+                render_ticket(engine())
+        if st.session_state.get("trace"):
+            with st.expander("Technical trace"):
+                st.json(st.session_state["trace"])
