@@ -1,0 +1,124 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+/* The dashboard shell. Keep control styling scoped to the chat page and its keyed panels. */
+[data-testid="stAppViewContainer"] {
+  background: radial-gradient(circle at 78% -12%, #173e52 0, transparent 34%), #0b1523;
+  color: #e8f0f7;
+  font-family: 'DM Sans', 'Noto Sans Arabic', sans-serif;
+}
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMainBlockContainer"] {
+  max-width: 1120px;
+  padding: 1.65rem 2.1rem 7rem;
+}
+[data-testid="stSidebar"] {
+  background: #101e2e;
+  border-right: 1px solid #25384a;
+}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] { padding: 1.35rem .9rem 1.4rem; }
+[data-testid="stSidebar"] [data-testid="stButton"] button {
+  width: 100%; border-radius: 12px; min-height: 42px;
+  background: #1b3f4a; border: 1px solid #2e6970; color: #dcfcf5;
+  font-weight: 700; box-shadow: 0 5px 18px #07131e30;
+}
+[data-testid="stSidebar"] [data-testid="stButton"] button:hover { background: #25535c; border-color: #4a9c9b; color: #fff; }
+.tc-logo { display: flex; align-items: center; gap: .72rem; padding: .1rem .2rem .55rem; }
+.tc-logo-mark { width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#59e2c7,#5bb9dd); color: #0b2432; font: 800 22px 'Manrope', sans-serif; box-shadow: 0 8px 20px #48ceb22c; }
+.tc-logo-name { font: 800 18px 'Manrope', 'Noto Sans Arabic', sans-serif; letter-spacing: -.05em; color: #f0fbff; line-height: 1.05; }
+.tc-logo-name span { color: #79e6d4; }
+.tc-logo-sub { color: #8299a8; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; font-weight: 800; margin-top: .2rem; }
+.tc-side-label { color: #718b9d; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; margin: 1.25rem .28rem .52rem; }
+.tc-conversation { background: #1b3040; border: 1px solid #315064; border-radius: 11px; padding: .72rem .83rem; color: #e5f6f7; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.tc-conversation small { display: block; color: #83aaaf; margin-top: .25rem; font-size: 10px; }
+.tc-side-item { display: flex; align-items: center; gap: .65rem; padding: .62rem .72rem; color: #a7bcc8; border-radius: 10px; font-size: 12px; }
+.tc-side-item span { color: #73cfc5; font-size: 15px; width: 20px; text-align: center; }
+[class*="st-key-side-shortcuts"] [data-testid="stButton"] button {
+  justify-content: flex-start; min-height: 38px; margin: .1rem 0;
+  color: #aac4cd; background: transparent; border: 1px solid transparent;
+  box-shadow: none; font-size: 12px; font-weight: 600;
+}
+[class*="st-key-side-shortcuts"] [data-testid="stButton"] button:hover {
+  color: #efffff; background: #1b3646; border-color: #315465;
+}
+.tc-side-note { color: #718b9d; font-size: 10px; line-height: 1.5; padding: .35rem .72rem; }
+.tc-side-status { border-top: 1px solid #263d4e; margin: 1.25rem .25rem 0; padding-top: 1rem; color: #a7bdca; font-size: 11px; line-height: 1.8; }
+.tc-side-status b { color: #9ce9d9; font-weight: 700; }
+.tc-side-status .tc-dot { display: inline-block; width: 7px; height: 7px; background: #4ed0ae; border-radius: 50%; margin-right: .42rem; box-shadow: 0 0 0 3px #4ed0ae20; }
+
+/* Compact chat header and voice preview. */
+.tc-overline { color: #61d9c8; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; margin-bottom: .3rem; }
+.tc-title { color: #f2f8fc; font: 800 22px/1.25 'Manrope', 'Noto Sans Arabic', sans-serif; letter-spacing: -.045em; margin: 0; }
+.tc-subtitle { color: #91a8b8; font-size: 12px; margin-top: .32rem; }
+.tc-status { display: inline-flex; align-items: center; gap: .48rem; border: 1px solid #345267; border-radius: 999px; padding: .42rem .7rem; color: #afcbd4; background: #162b3c; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.tc-status i { width: 7px; height: 7px; background: #67d8b7; border-radius: 50%; box-shadow: 0 0 0 3px #67d8b71e; }
+[class*="st-key-voice-action"] [data-testid="stButton"] button {
+  width: 100%; min-height: 40px; border-radius: 11px; background: linear-gradient(135deg,#76e4d2,#70c4dd); color: #0a2835; border: 0; font-weight: 800; box-shadow: 0 7px 20px #50c7c33b;
+}
+[class*="st-key-voice-action"] [data-testid="stButton"] button:hover { background: #a2f0e3; color: #06232e; }
+.tc-header-divider { height: 1px; background: #294052; margin: 1.15rem 0 .9rem; }
+[class*="st-key-voice-panel"] { background: linear-gradient(125deg,#173d4c,#142c42); border: 1px solid #3a6a76; border-radius: 17px; padding: 1rem 1.2rem 1.15rem; box-shadow: 0 16px 32px #020b143b; margin-bottom: .85rem; }
+.tc-voice-label { color: #7de2d0; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+.tc-voice-title { color: #f4fcfd; font: 800 17px 'Manrope', 'Noto Sans Arabic', sans-serif; margin: .28rem 0; }
+.tc-voice-copy { color: #adc8d1; font-size: 12px; line-height: 1.6; margin: 0 0 .65rem; }
+.tc-voice-copy span { display: block; text-align: right; margin-top: .25rem; }
+.tc-voice-state { display: inline-block; border-radius: 999px; border: 1px solid #52828a; color: #a9ded5; padding: .28rem .58rem; font-size: 11px; font-weight: 700; }
+[class*="st-key-voice-panel"] [data-testid="stButton"] button { width: 100%; border-radius: 10px; min-height: 36px; font-weight: 700; }
+[class*="st-key-voice-panel"] [data-testid="stButton"] button:disabled { color: #9aafba; background: #244457; border-color: #386074; opacity: 1; }
+[class*="st-key-voice-panel"] [class*="st-key-end-call"] button { color: #ffd5d5; background: #753841; border-color: #a3545a; }
+
+/* Conversation is the visual center. Streamlit still owns all interactive elements. */
+[class*="st-key-conversation-panel"] { min-width: 0; background: #122334; border: 1px solid #2a4152; border-radius: 18px; padding: 1.3rem 1.45rem 1.3rem; box-shadow: 0 22px 60px #020b1642, inset 0 1px #ffffff08; }
+.tc-thread-label { color: #718fa1; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; margin: 0 0 .65rem; }
+.tc-welcome { text-align: center; padding: 1.3rem .5rem .7rem; }
+.tc-welcome-mark { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 14px; background: #1b4a55; border: 1px solid #397a7d; color: #8de9d7; font: 800 25px 'Manrope', sans-serif; box-shadow: 0 8px 25px #05131e5c; margin-bottom: .8rem; }
+.tc-welcome-title { color: #f0fafb; font: 800 20px 'Manrope', 'Noto Sans Arabic', sans-serif; letter-spacing: -.04em; }
+.tc-welcome-copy { color: #97b4c0; font-size: 12px; line-height: 1.65; margin-top: .35rem; }
+.tc-welcome-copy span { display: block; }
+[class*="st-key-suggestion-grid"] { max-width: 660px; margin: .25rem auto 1rem; }
+[class*="st-key-suggestion-grid"] [data-testid="stButton"] button { width: 100%; min-height: 42px; border: 1px solid #34586a; border-radius: 10px; background: #1a3445; color: #d5eef0; text-align: left; font-size: 12px; font-weight: 650; white-space: normal; }
+[class*="st-key-suggestion-grid"] [data-testid="stButton"] button:hover { border-color: #62b7b0; background: #214457; color: #fff; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] { max-width: 88%; border-radius: 14px; border: 1px solid #31495b; background: #1c3143; padding: .85rem 1rem; margin: .42rem 0 .92rem; box-shadow: 0 5px 14px #07131e1c; }
+[class*="st-key-user-message-"] [data-testid="stChatMessage"] { margin-left: auto; background: #164950; border-color: #2e7374; }
+[class*="st-key-assistant-message-"] [data-testid="stChatMessage"] { margin-right: auto; background: #1c3143; border-color: #31495b; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] p { color: #e5eff4; line-height: 1.65; margin-bottom: .55rem; overflow-wrap: anywhere; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] p:last-child { margin-bottom: 0; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] code { color: #b4f1e6; background: #0b1e2d; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] table { display: block; overflow-x: auto; border-collapse: collapse; max-width: 100%; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] th, [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] td { border: 1px solid #3b5869; padding: .4rem .6rem; }
+[class*="st-key-conversation-panel"] [data-testid="stChatMessage"] th { background: #203d4f; }
+[class*="st-key-rtl-"] [data-testid="stMarkdownContainer"], [class*="st-key-rtl-"] [data-testid="stCaptionContainer"] { direction: rtl; text-align: right; }
+[class*="st-key-rtl-"] [data-testid="stMarkdownContainer"] ul, [class*="st-key-rtl-"] [data-testid="stMarkdownContainer"] ol { padding-right: 1.4rem; padding-left: 0; }
+[class*="st-key-rtl-"] [data-testid="stWidgetLabel"] { direction: rtl; text-align: right; }
+[class*="st-key-rtl-"] input, [class*="st-key-rtl-"] textarea, [class*="st-key-rtl-"] [data-baseweb="select"] { direction: rtl; }
+[class*="st-key-composer"] { border-top: 1px solid #2a4758; padding-top: .85rem; margin-top: .55rem; }
+[class*="st-key-composer"] [data-testid="stChatInput"] { background: #193248; border: 1px solid #38576a; border-radius: 13px; box-shadow: 0 8px 22px #020a1545; }
+[class*="st-key-composer"] [data-testid="stChatInput"]:focus-within { border-color: #6dcfc5; box-shadow: 0 0 0 3px #6dcfc526; }
+[class*="st-key-composer"] [data-testid="stChatInputTextArea"] { background: transparent; color: #f2f8fa; unicode-bidi: plaintext; }
+[class*="st-key-composer"] [data-testid="stChatInputTextArea"]::placeholder { color: #90aab7; }
+[class*="st-key-composer"] [data-testid="stChatInputSubmitButton"] { color: #78e5d1; border-radius: 9px; }
+[class*="st-key-composer"] [data-testid="stChatInputSubmitButton"]:hover { color: #b6fff1; background: #295162; }
+
+/* Verified catalog records presented without fabricated imagery. */
+.tc-products-heading { color: #83bdbd; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin: .5rem 0 .25rem; }
+[class*="st-key-product-card-"] { background: #132e3e; border: 1px solid #345566; border-radius: 12px; padding: .72rem .88rem; margin: .35rem 0; }
+[class*="st-key-product-card-"] [data-testid="stMarkdownContainer"] p { margin: 0; }
+.tc-product-name { color: #ecfaf9; font-size: 13px; font-weight: 800; line-height: 1.4; }
+.tc-product-price { color: #8cebd9; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.tc-product-meta { color: #9eb8c4; font-size: 11px; line-height: 1.5; margin-top: .25rem; }
+.tc-product-stock { color: #b0d9d2; font-size: 11px; font-weight: 700; margin-top: .35rem; }
+
+[class*="st-key-booking-panel"] { background: #172e40; border: 1px solid #39576b; border-radius: 14px; padding: 1rem 1.2rem; margin-top: 1rem; }
+.tc-booking-heading { color: #a5e8dc; font: 800 14px 'Manrope', 'Noto Sans Arabic', sans-serif; margin-bottom: .25rem; }
+.tc-booking-copy { color: #a4bac6; font-size: 11px; margin-bottom: .65rem; }
+[class*="st-key-booking-panel"] [data-testid="stForm"] { background: #1b3749; border: 1px solid #3b5c6c; border-radius: 12px; padding: 1rem; }
+
+@media (max-width: 760px) {
+  [data-testid="stMainBlockContainer"] { padding: .9rem .7rem 2rem; }
+  [class*="st-key-conversation-panel"] { padding: .9rem .75rem 1.1rem; }
+  [class*="st-key-conversation-panel"] [data-testid="stChatMessage"] { max-width: 98%; }
+  .tc-welcome { padding: .8rem .2rem .5rem; }
+  [class*="st-key-suggestion-grid"] [data-testid="stButton"] button { font-size: 11px; padding: .45rem .6rem; }
+  .tc-title { font-size: 18px; }
+  .tc-status { display: none; }
+  .tc-product-price { white-space: normal; }
+}
