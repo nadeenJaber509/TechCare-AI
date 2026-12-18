@@ -232,10 +232,12 @@ CREATE TABLE IF NOT EXISTS staff_tickets (
   session_id CHAR(36)     NOT NULL,
   reason     VARCHAR(255) NOT NULL,
   summary    TEXT         NOT NULL,
+  idempotency_key VARCHAR(100) NULL,
   status     ENUM('open','in_progress','resolved') NOT NULL DEFAULT 'open',
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (ticket_id),
+  UNIQUE KEY uq_tickets_idempotency (idempotency_key),
   KEY ix_tickets_status (status, created_at),
   KEY ix_tickets_session (session_id),
   CONSTRAINT fk_tickets_session FOREIGN KEY (session_id) REFERENCES sessions (session_id)
