@@ -14,6 +14,13 @@ FOLLOW_UP = re.compile(
 )
 
 
+def restore_product_ids(messages: list[dict], lookup) -> list[str]:
+    """Restore only IDs still present in the current approved product view."""
+    ids = next((m.get("product_ids", []) for m in reversed(messages)
+                if m.get("role") == "assistant" and m.get("product_ids")), [])
+    return [pid for pid in dict.fromkeys(ids[:10]) if lookup(pid) is not None]
+
+
 def is_product_followup(question: str) -> bool:
     return bool(FOLLOW_UP.search(question))
 

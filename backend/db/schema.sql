@@ -150,11 +150,14 @@ CREATE TABLE IF NOT EXISTS repair_slots (
 
 CREATE TABLE IF NOT EXISTS sessions (
   session_id          CHAR(36)    NOT NULL,   -- server-generated UUID
+  owner_token_hash    CHAR(64)    NULL,       -- NULL for legacy booking/ticket sessions
+  title               VARCHAR(100) NULL,
   created_at          DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   expires_at          DATETIME    NOT NULL,
   language_preference VARCHAR(16) NULL,
   demo_only           BOOLEAN     NOT NULL DEFAULT TRUE,
   PRIMARY KEY (session_id),
+  KEY ix_sessions_owner (owner_token_hash, created_at),
   KEY ix_sessions_expires (expires_at),
   CONSTRAINT ck_sessions_expiry CHECK (expires_at > created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -164,8 +167,11 @@ CREATE TABLE IF NOT EXISTS messages (
   session_id CHAR(36) NOT NULL,
   role       ENUM('user','assistant','tool') NOT NULL,
   content    TEXT     NOT NULL,
+  idempotency_key CHAR(36) NULL,
+  product_ids JSON NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (message_id),
+  UNIQUE KEY uq_messages_idempotency (idempotency_key),
   KEY ix_messages_session (session_id, created_at),
   CONSTRAINT fk_messages_session FOREIGN KEY (session_id) REFERENCES sessions (session_id)
     ON DELETE CASCADE,

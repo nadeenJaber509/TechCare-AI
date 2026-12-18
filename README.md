@@ -3,7 +3,40 @@
 
 **Bilingual AI Sales & Customer Support Assistant — Text + Browser Voice for a Fictional Electronics Store**
 
-> **Status:** Local Streamlit text-chat prototype; catalog/pricing integration requires the additive demo-price migration and separate human approvals
+> **Status:** Local Streamlit text-chat prototype with MySQL conversation history. Catalog and pricing still require separate human approvals.
+
+## Conversation memory demo
+
+The dashboard stores each text exchange in the existing `sessions` and `messages` tables. `sessions.session_id` identifies one conversation; `messages.session_id` links ordered user and assistant messages to it. Repair requests, support tickets, and agent events remain separate records. Every conversation read and write checks the owner hash. Legacy sessions with no owner hash cannot be opened in chat.
+
+For an existing database, review and apply `backend/db/migrations/003_conversation_memory.sql` manually using your normal MySQL migration process. Do not apply it to `techcare_demo` automatically. New disposable databases receive the columns through `backend/db/schema.sql`. No existing data is dropped.
+
+Start the app from the repository root after setting `TECHCARE_DATABASE_URL` and `GROQ_API_KEY` in your local environment or existing `.env`:
+
+```bash
+.venv/bin/streamlit run chat_app.py
+```
+
+Open the app, send a message, choose **New Chat**, and send another message. Both conversations appear in the sidebar. Click the first title to resume it; product cards and follow-up comparisons read current approved product records. A New Chat with no user message is intentionally not a database conversation.
+
+### Durable ownership with OIDC
+
+For refresh and browser reopening, set `TECHCARE_AUTH_MODE=oidc`, configure an actual OIDC provider for Streamlit's built-in `st.login`, and set a stable `TECHCARE_OWNER_SECRET` of at least 32 bytes. Install the updated `requirements.txt`. Put the OIDC client settings in Streamlit secrets management, for example `.streamlit/secrets.toml` locally (keep that file out of version control):
+
+```toml
+[auth]
+redirect_uri = "https://your-app.example/oauth2callback"
+cookie_secret = "a separate strong random secret"
+client_id = "from your OIDC provider"
+client_secret = "from your OIDC provider"
+server_metadata_url = "https://your-provider.example/.well-known/openid-configuration"
+```
+
+Register the callback URL with the provider. The app requires sign-in in this mode. It uses Streamlit's verified `iss` and `sub` claims, checks the identity token expiry on each rerun, and derives a stable owner with HMAC. It never uses email or the Streamlit session ID as identity. Streamlit manages the browser identity cookie; the app does not expose its value. A changed owner derivation secret changes ownership, so retain it securely. OIDC setup and provider credentials are not included in this repository, so browser recovery is unavailable until they are configured. After the cookie expires or the identity token expires, the customer must sign in again with the same provider account. Streamlit's identity cookie expires after 30 days if the user does not log out.
+
+Without OIDC configuration, the default `demo` mode keeps a random owner token only in Streamlit session state. It survives ordinary reruns, but refreshing or reopening may create a new owner. Saved rows then remain in MySQL but are inaccessible to the new token. This is deliberate isolation; it cannot be fixed by listing all conversations or assigning an old owner hash to a new visitor. Existing anonymous conversations cannot be attached to an OIDC account after their original token is lost. Do not use demo mode for customer identities or sensitive conversations.
+
+Only chat turns are persisted. Booking and ticket form contact fields and their confirmation messages remain in their existing workflows and are not copied into chat messages. Conversation titles use a topic derived from the first message without copying its text. Past product replies may be stale; approved cards and follow-up facts are fetched again. The UI loads the latest 100 messages for responsiveness and pages through conversations 50 at a time.
 > **Training:** ProGineer Technologies — AI Training Program  
 > **Team:** 3 members  
 > **Timeline:** 6 weeks · 18 planned project workdays (2 on-site + 1 independent day/week)  
@@ -43,7 +76,7 @@ The assistant is planned to help customers find electronics, distinguish between
 
 ## MVP scope
 
-The table below is the target scope. The local prototype covers text chat, product lookup, policy retrieval, confirmed repair booking, and confirmed support tickets. Voice, persistent chat history, and production deployment are not implemented in this phase.
+The table below is the target scope. The local prototype covers text chat, product lookup, policy retrieval, confirmed repair booking, confirmed support tickets, and database-backed chat history within a live browser session. Voice, secure recovery after browser reopening, and production deployment are not implemented in this phase.
 
 | Committed MVP | Optional if time allows | Out of scope |
 | --- | --- | --- |
