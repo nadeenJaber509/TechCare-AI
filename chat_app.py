@@ -39,7 +39,8 @@ def engine():
 @st.cache_resource(show_spinner=False)
 def load_agent():
     retriever = PolicyRetriever(E5Embedder(), min_similarity=MIN_SIMILARITY)
-    return build_agent(groq_llm, partial(search_products, engine()), partial(retriever.retrieve_policy, k=5))
+    return build_agent(groq_llm, partial(search_products, engine()),
+                       partial(retriever.retrieve_policy, k=5), partial(get_product, engine()))
 
 
 APP_CSS = Path(__file__).with_name("chat_theme.css").read_text()

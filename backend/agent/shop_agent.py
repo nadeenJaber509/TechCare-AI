@@ -21,6 +21,10 @@ from backend.agent.booking_flow import (OFFER_AR, OFFER_EN, accepts_offer, asks_
 from backend.agent.support_flow import (OFFER_AR as SUPPORT_OFFER_AR,
                                         OFFER_EN as SUPPORT_OFFER_EN, support_intent)
 from backend.tools.products import Product
+from backend.agent.product_context import (is_product_followup, recommend_from_context,
+                                           wants_available, wants_comparison, use_case,
+                                           clean_search_query, is_generic_university_request,
+                                           university_options)
 
 SYSTEM_PROMPT = """You are the AI assistant of TechCare, a demo electronics store.
 You can look up products, read store policies and open repair or support ticket forms.
@@ -43,8 +47,9 @@ Rules:
 - Never state a price, stock or specification yourself.
 - For warranty, returns, repair rules, opening hours, payment, delivery or device safety,
   call retrieve_policy. Never answer these from your own knowledge.
-- You can call one tool only. If one message asks about a product AND one of these rules,
-  call search_products and fill policy_question.
+- A compound request may need multiple tools. Handle every part: product, policy,
+  repair booking, and human support. For product plus policy, search_products may
+  carry policy_question. Never omit a requested part.
 - If the customer wants their device repaired, or wants to book a repair, call
   start_repair_booking. It only opens a form. Never say that a booking is saved.
   Also call it when they say their device is broken or faulty: the code asks them first.
@@ -88,9 +93,11 @@ class SearchArgs(BaseModel):
 
     query: str = Field("", max_length=100, description="English brand or model words, e.g. 'iphone 15'")
     category: str | None = Field(None, description=_CATEGORY_HELP)
+    brand: str | None = Field(None, max_length=50)
     max_price_ils: float | None = Field(None, gt=0, description="Maximum price in shekels")
     min_ram_gb: int | None = Field(None, gt=0)
     min_storage_gb: int | None = Field(None, gt=0, description="1TB is 1024")
+    in_stock_only: bool = Field(False, description="True for an explicit currently-available or in-stock request")
     policy_question: str | None = Field(None, max_length=200, description=(
         "Fill only if the same message also asks about warranty, returns, repairs, hours, payment, "
         "delivery or safety: that part as a short full question in the customer's language"))
@@ -295,11 +302,22 @@ def answer_from_policy(llm: LLM, retrieve: Retrieve, question: str,
     return f"{body}\n\n{label}: {', '.join(cited)}", {**trace, "cited": cited}
 
 
-def build_agent(llm: LLM, search: Search, retrieve: Retrieve | None = None):
+def build_agent(llm: LLM, search: Search, retrieve: Retrieve | None = None,
+                lookup: Callable[[str], Product | None] | None = None):
     tools = TOOLS + [BOOKING_TOOL, SUPPORT_TOOL] + ([POLICY_TOOL] if retrieve else [])
 
     def think(state: State) -> State:
-        if support_intent(state["question"], state.get("history", [])):
+        prior_ids = next((m.get("product_ids", []) for m in reversed(state.get("history", []))
+                          if m.get("role") == "assistant" and m.get("product_ids")), [])
+        if lookup and prior_ids and is_product_followup(state["question"]) and not re.search(
+            r"warranty|return|policy|repair|booking|support|ضمان|إرجاع|سياسة|صيانة|حجز|دعم",
+            state["question"], re.I):
+            return {"reply": {"tool_calls": [{"function": {
+                "name": "compare_products", "arguments": json.dumps({"product_ids": prior_ids[:10]})}}]}}
+        if support_intent(state["question"], state.get("history", [])) and not re.search(
+            r"\b(?:or|and|also)\b|\bcan I book\b|\breturn policy\b|\bwarranty\b|"
+            r"وكمان|وأيضا|او احكي|أو أحكي|سياسة الضمان|سياسة الإرجاع|بدي أحجز",
+            state["question"], re.I):
             return {"reply": {"tool_calls": [{"function": {
                 "name": "start_support_ticket", "arguments": "{}"}}]}}
         prior = state.get("history", [])[-6:]
@@ -324,14 +342,78 @@ def build_agent(llm: LLM, search: Search, retrieve: Retrieve | None = None):
         except (ValueError, ValidationError) as error:   # bad JSON is a ValueError too
             return (_say(question, "ما فهمت الطلب. ممكن تحدد المنتج؟",
                          "I did not understand. Which product do you mean?"), {"error": str(error)})
+        # Explicit customer constraints remain binding even when the model omits them.
+        updates: dict[str, Any] = {}
+        updates["in_stock_only"] = wants_available(question)
+        budget = re.search(r"(?:under|below|less than|تحت|أقل من|اقل من|ta7t)\s*([\d,]+)", question, re.I)
+        if budget:
+            amount = float(budget.group(1).replace(",", ""))
+            updates["max_price_ils"] = amount
+        else:
+            updates["max_price_ils"] = None
+        ram = re.search(r"(?:at least|minimum|على الأقل|اقل شي)\s*(\d+)\s*(?:GB|جيجا)\s*RAM", question, re.I)
+        ram = ram or re.search(r"(\d+)\s*(?:GB|جيجا)\s*RAM", question, re.I)
+        if ram:
+            updates["min_ram_gb"] = int(ram.group(1))
+        else:
+            updates["min_ram_gb"] = None
+        storage = re.search(r"(?:at least|minimum|على الأقل|اقل شي)\s*(\d+)\s*(?:GB|جيجا)\s*(?:storage|SSD|تخزين)", question, re.I)
+        storage = storage or re.search(r"(\d+)\s*(?:GB|جيجا)\s*(?:storage|SSD|تخزين)", question, re.I)
+        if storage:
+            updates["min_storage_gb"] = int(storage.group(1))
+        else:
+            updates["min_storage_gb"] = None
+        if re.search(r"\b(?:laptop|notebook)\b|لابتوب", question, re.I):
+            updates["category"] = "laptop"
+        elif re.search(r"\b(?:phone|smartphone|mobile)\b|هاتف|تلفون|موبايل", question, re.I):
+            updates["category"] = "smartphone"
+        elif re.search(r"\b(?:tablet|ipad)\b|تابلت|آيباد|ايباد", question, re.I):
+            updates["category"] = "tablet"
+        brand = re.search(r"\b(HP|ASUS|Lenovo|Dell|Apple|Samsung|Xiaomi|Acer|MSI)\b", question, re.I)
+        if brand:
+            updates["brand"] = brand.group(1)
+        else:
+            for arabic_name, english_name in ((r"آيفون|ايفون|أيفون|أبل|ابل", "Apple"),
+                                              (r"سامسونج", "Samsung"), (r"شاومي", "Xiaomi"),
+                                              (r"إتش بي|اتش بي", "HP"), (r"آسوس|اسوس", "ASUS"),
+                                              (r"لينوفو", "Lenovo")):
+                if re.search(arabic_name, question):
+                    updates["brand"] = english_name
+                    break
+        if not (brand or updates.get("brand")) and (use_case(question) or wants_comparison(question)) and args.brand:
+            updates["brand"] = None
+        updates["query"] = clean_search_query(question, args.query)
+        args = args.model_copy(update=updates)
         trace = {"tool": "search_products", "arguments": args.model_dump(exclude_none=True)}
         try:
             found = search(**args.model_dump(exclude={"policy_question"}))
+            if args.in_stock_only:
+                found = [p for p in found if p.stock_qty is not None and p.stock_qty > 0]
         except SQLAlchemyError as error:
             return (_say(question, "في مشكلة بقاعدة البيانات. جرب بعد شوي.",
                          "The database is not available. Please try again."),
                     {**trace, "error": type(error).__name__})
-        return render(question, found), {**trace, "results": [p.product_id for p in found]}
+        if wants_comparison(question) and len(found) < 2:
+            explanation = _say(question,
+                "ما في منتجين مطابقين متوفرين للمقارنة حالياً بالمخزون التجريبي." if args.in_stock_only else
+                "ما في منتجين مطابقين للمقارنة حالياً.",
+                "Fewer than two matching products are currently in fictional demo stock, so I cannot compare them." if args.in_stock_only else
+                "Fewer than two products match, so I cannot compare them.")
+            answer = explanation + ("\n\n" + render(question, found) if found else "")
+        elif found and is_generic_university_request(question) and not budget:
+            answer = university_options(question, found)
+        elif found and (use_case(question) or wants_comparison(question)):
+            answer = recommend_from_context(llm, question, found)
+        elif args.in_stock_only and not found:
+            answer = _say(question, "ما لقيت منتجات مطابقة متوفرة بالمخزون التجريبي حالياً.",
+                          "No matching products are currently in fictional demo stock.")
+        else:
+            answer = render(question, found)
+        return answer, {**trace, "results": [p.product_id for p in found],
+                        "recommendation": bool(found and not (is_generic_university_request(question) and not budget) and
+                                               (use_case(question) or wants_comparison(question)) and
+                                               not (wants_comparison(question) and len(found) < 2)),
+                        "comparison_eligible_count": len(found) if wants_comparison(question) else None}
 
     def booking(question: str, history: list[dict], call: dict) -> tuple[str, dict, dict | None]:
         try:
@@ -377,6 +459,18 @@ def build_agent(llm: LLM, search: Search, retrieve: Retrieve | None = None):
                     answers.append(answer)
                     traces.append(trace)
                     answer, trace = answer_from_policy(llm, retrieve, rule, question)
+            elif call["name"] == "compare_products" and lookup:
+                try:
+                    ids = json.loads(call.get("arguments") or "{}").get("product_ids", [])
+                    fresh = [lookup(pid) for pid in ids[:10] if isinstance(pid, str)]
+                    fresh = [p for p in fresh if p is not None]
+                    answer = recommend_from_context(llm, question, fresh)
+                    trace = {"tool": "contextual_recommendation", "results": [p.product_id for p in fresh],
+                             "refetched": True}
+                except (SQLAlchemyError, ValueError, TypeError) as error:
+                    answer = _say(question, "تعذر تحديث بيانات المنتجات حالياً.",
+                                  "Unable to refresh product facts right now.")
+                    trace = {"tool": "contextual_recommendation", "error": type(error).__name__}
             elif call["name"] == "start_repair_booking":
                 if prefill is not None:
                     continue
@@ -419,6 +513,12 @@ def build_agent(llm: LLM, search: Search, retrieve: Retrieve | None = None):
             return {"answer": _say(question, "الخدمة مش متاحة هلأ. جرب بعد شوي.",
                                    "The service is not available now. Please try again.")}
         text = (state["reply"].get("content") or "").strip()
+        if re.search(r"\b(?:laptop|phone|tablet|ipad|iphone|product|price|stock|specs|warranty|returns?|delivery|payment)\b|"
+                     r"لابتوب|تلفون|هاتف|آيفون|ايباد|سعر|مخزون|مواصفات|ضمان|إرجاع|توصيل|دفع",
+                     question, re.I):
+            return {"answer": _say(question, "لازم أتحقق من بيانات المنتج أو السياسة أولاً. ممكن تعيد طلبك؟",
+                                   "I need to check the product or policy first. Could you rephrase your request?"),
+                    "trace": {"guard": "required tool was not called"}}
         asked = " ".join([question] + [m["content"] for m in state.get("history", []) if m["role"] == "user"])
         if not text or states_a_price(text, asked):
             return {"answer": _say(question, "أي منتج بدك أفحصلك إياه؟", "Which product should I check for you?"),

@@ -83,6 +83,7 @@ def search_products(
     max_price_ils: float | None = None,
     min_ram_gb: int | None = None,
     min_storage_gb: int | None = None,
+    in_stock_only: bool = False,
     limit: int = 5,
 ) -> list[Product]:
     """Approved products that match every filter; budgets use approved TechCare ILS prices."""
@@ -105,6 +106,8 @@ def search_products(
     if min_storage_gb is not None:
         where.append("p.storage_gb >= :storage")
         params["storage"] = min_storage_gb
+    if in_stock_only:
+        where.append("s.stock_qty > 0")
 
     products = _fetch(engine, where, params)
     if max_price_ils is not None:
