@@ -40,6 +40,13 @@ def test_out_of_stock_is_zero_not_unknown(shop):
     assert get_product(shop, "LAP-002").stock_qty == 0
 
 
+def test_in_stock_filter_excludes_zero_and_unknown(shop):
+    found = search_products(shop, category="laptop", in_stock_only=True)
+    assert found
+    assert all(p.stock_qty is not None and p.stock_qty > 0 for p in found)
+    assert "LAP-002" not in ids(found)
+
+
 def test_unapproved_and_unknown_products_are_hidden(shop):
     assert get_product(shop, "PHN-002") is None
     assert get_product(shop, "NOPE-001") is None
