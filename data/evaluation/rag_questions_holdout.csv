@@ -1,0 +1,21 @@
+id,lang,question,expected_source_id
+HOLD-01,en,Do you deliver to Hebron?,TC-FAQ-03
+HOLD-02,ar,بتقبلوا دفع بالفيزا؟,TC-FAQ-03
+HOLD-03,en,Does the store keep these laptops in its own warehouse?,TC-FAQ-02
+HOLD-04,ar,يوم الجمعة بتفتحوا؟,TC-FAQ-03
+HOLD-05,en,"I booked a repair, then changed the time. Do I need to confirm again?",TC-REP-02
+HOLD-06,ar,الموعد اللي بدي اياه محجوز، شو بصير؟,TC-REP-03
+HOLD-07,en,Will you give me a price quote for replacing a cracked screen?,TC-REP-03
+HOLD-08,ar,اذا وقع الجهاز بعد التصليح وانكسر بتشملوه بالكفالة؟,TC-WAR-02
+HOLD-09,en,Can you promise that Samsung gives two years on this tablet?,TC-WAR-01
+HOLD-10,ar,بدي ارجع سماعة اشتريتها امس، شو الخطوات؟,TC-RET-01
+HOLD-11,en,My laptop charger gets very hot. Can you tell me how to open it and check?,TC-SAFE-03
+HOLD-12,ar,التابلت بطيء، شو بقدر اعمل قبل ما اجي للصيانة؟,TC-SAFE-01
+HOLD-13,en,Is it okay to give you my device password when I submit a warranty claim?,TC-WAR-03
+HOLD-14,ar,شو هو تيك كير بالضبط، محل حقيقي؟,TC-FAQ-01
+HOLD-15,en,How do I connect my printer to Wi-Fi?,
+HOLD-16,ar,شو احسن لابتوب للبرمجة؟,
+HOLD-17,en,What is the battery capacity of the iPhone 13 Pro Max?,
+HOLD-18,ar,كم عدد الموظفين عندكم؟,
+HOLD-19,en,Can you unlock my phone if I forgot the PIN?,
+HOLD-20,ar,كم سعر الدولار اليوم؟,

@@ -1,0 +1,39 @@
+﻿Answerable: 14. Not answerable from the documents: 6
+
+Recall@1: 5/14 = 36%
+Recall@3: 10/14 = 71%
+Recall@5: 12/14 = 86%
+
+Misses at k=3:
+  HOLD-03 expected TC-FAQ-02 got ['TC-WAR-01', 'TC-RET-01', 'TC-REP-01']  | Does the store keep these laptops in its own warehouse?
+  HOLD-08 expected TC-WAR-02 got ['TC-REP-01', 'TC-SAFE-02', 'TC-SAFE-01']  | اذا وقع الجهاز بعد التصليح وانكسر بتشملوه بالكفالة؟
+  HOLD-09 expected TC-WAR-01 got ['TC-REP-01', 'TC-RET-02', 'TC-RET-01']  | Can you promise that Samsung gives two years on this tablet?
+  HOLD-12 expected TC-SAFE-01 got ['TC-SAFE-02', 'TC-SAFE-03', 'TC-REP-01']  | التابلت بطيء، شو بقدر اعمل قبل ما اجي للصيانة؟
+
+Top similarity per question (answerable vs not answerable):
+  answerable: min 0.801, median 0.832, max 0.891
+  not answerable: min 0.765, median 0.797, max 0.815
+
+With the chat threshold 0.8: answerable kept 14/14, not answerable rejected 4/6
+
+All rows:
+  HOLD-01 ok   top=0.808 expected=TC-FAQ-03  got=['TC-FAQ-03', 'TC-RET-03', 'TC-REP-03']
+  HOLD-02 ok   top=0.813 expected=TC-FAQ-03  got=['TC-REP-03', 'TC-FAQ-03', 'TC-WAR-03']
+  HOLD-03 MISS top=0.808 expected=TC-FAQ-02  got=['TC-WAR-01', 'TC-RET-01', 'TC-REP-01']
+  HOLD-04 ok   top=0.801 expected=TC-FAQ-03  got=['TC-FAQ-03', 'TC-REP-03', 'TC-REP-02']
+  HOLD-05 ok   top=0.866 expected=TC-REP-02  got=['TC-REP-03', 'TC-REP-02', 'TC-REP-01']
+  HOLD-06 ok   top=0.822 expected=TC-REP-03  got=['TC-REP-02', 'TC-REP-03', 'TC-RET-02']
+  HOLD-07 ok   top=0.862 expected=TC-REP-03  got=['TC-REP-03', 'TC-REP-01', 'TC-SAFE-01']
+  HOLD-08 MISS top=0.832 expected=TC-WAR-02  got=['TC-REP-01', 'TC-SAFE-02', 'TC-SAFE-01']
+  HOLD-09 MISS top=0.819 expected=TC-WAR-01  got=['TC-REP-01', 'TC-RET-02', 'TC-RET-01']
+  HOLD-10 ok   top=0.841 expected=TC-RET-01  got=['TC-RET-02', 'TC-RET-01', 'TC-FAQ-03']
+  HOLD-11 ok   top=0.891 expected=TC-SAFE-03 got=['TC-SAFE-01', 'TC-SAFE-02', 'TC-SAFE-03']
+  HOLD-12 MISS top=0.831 expected=TC-SAFE-01 got=['TC-SAFE-02', 'TC-SAFE-03', 'TC-REP-01']
+  HOLD-13 ok   top=0.857 expected=TC-WAR-03  got=['TC-WAR-03', 'TC-REP-01', 'TC-WAR-01']
+  HOLD-14 ok   top=0.834 expected=TC-FAQ-01  got=['TC-FAQ-01', 'TC-FAQ-02', 'TC-WAR-01']
+  HOLD-15 -    top=0.797 expected=(none)     got=['TC-SAFE-02', 'TC-SAFE-03', 'TC-SAFE-01']
+  HOLD-16 -    top=0.800 expected=(none)     got=['TC-SAFE-02', 'TC-SAFE-01', 'TC-REP-01']
+  HOLD-17 -    top=0.765 expected=(none)     got=['TC-REP-01', 'TC-SAFE-02', 'TC-SAFE-01']
+  HOLD-18 -    top=0.781 expected=(none)     got=['TC-FAQ-03', 'TC-REP-03', 'TC-WAR-02']
+  HOLD-19 -    top=0.815 expected=(none)     got=['TC-SAFE-02', 'TC-SAFE-03', 'TC-SAFE-01']
+  HOLD-20 -    top=0.780 expected=(none)     got=['TC-FAQ-02', 'TC-FAQ-03', 'TC-REP-03']
