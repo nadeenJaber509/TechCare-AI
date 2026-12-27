@@ -1,5 +1,6 @@
 """Live runner safety tests. All provider calls are replaced locally."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -17,7 +18,7 @@ def test_live_flag_required_and_no_report_written(tmp_path):
     output = tmp_path / "report.json"
     done = subprocess.run([sys.executable, "evaluation/run_live.py", "--case-id", "TC-LIVE-03",
                            "--output", str(output)],
-                          cwd=ROOT, capture_output=True, text=True, env={"PYTHONPATH": str(ROOT)})
+                          cwd=ROOT, capture_output=True, text=True, env={"PYTHONPATH": str(ROOT), **{k: v for k, v in os.environ.items() if k in ("SYSTEMROOT", "USERPROFILE", "HOMEDRIVE", "HOMEPATH")}})
     assert done.returncode == 2
     assert "--live" in done.stderr
     assert not output.exists()
@@ -55,7 +56,7 @@ def test_selected_local_case_writes_only_one_result_without_api(monkeypatch, tmp
 
 
 def test_12_distinct_manifest_cases():
-    cases = json.loads(run_live.CASES.read_text())
+    cases = json.loads(run_live.CASES.read_text(encoding="utf-8"))
     assert len(cases) == 12
     assert len({case["id"] for case in cases}) == 12
     assert len({tuple(case["messages"]) for case in cases}) == 12

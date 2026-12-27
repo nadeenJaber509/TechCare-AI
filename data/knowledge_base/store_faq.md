@@ -28,9 +28,9 @@
 **applicable_product_category:** `laptop, smartphone, tablet, accessory`  
 **approval_status:** `proposed`  
 
-**English:** Catalog entries represent products advertised by third-party retailers in Palestine. Displayed reference prices must include retailer, original currency, and observation date. They are not TechCare offers or live quotes. Retailer availability labels are not TechCare stock. If the source price or currency is unconfirmed, the assistant must say so and must not compare it as a confirmed price.
+**English:** Catalog entries are based on products advertised by third-party retailers in Palestine. The chat shows a TechCare demo selling price in ILS for a product only after the team approved that price. A demo selling price is a fictional demonstration value. It is not a live quote and not a sales offer. The chat does not show a retailer's own price as a TechCare offer. Stock numbers are fictional demo inventory, not retailer stock. If a demo selling price is not approved, the assistant must say so and must not show or compare any price for that product.
 
-**العربية:** المنتجات مستندة إلى إعلانات متاجر أخرى في فلسطين. السعر المرجعي يجب أن يظهر مع اسم المتجر والعملة الأصلية وتاريخ الرصد، وهو ليس عرض بيع من تيك كير ولا سعرًا مباشرًا مضمونًا. توفر المنتج عند المتجر لا يعني وجود مخزون لدى تيك كير. إذا لم نتأكد من السعر أو العملة، يجب توضيح ذلك وعدم مقارنته كسعر مؤكد.
+**العربية:** المنتجات مبنية على إعلانات متاجر أخرى في فلسطين. يعرض المساعد سعر بيع تجريبي من تيك كير بالشيكل فقط بعد أن يعتمد الفريق السعر. سعر البيع التجريبي قيمة افتراضية للتجربة، وليس سعرًا مباشرًا ولا عرض بيع حقيقيًا. لا يعرض المساعد سعر المتجر الأصلي كعرض من تيك كير. المخزون أرقام تجريبية افتراضية وليس مخزون متجر. إذا لم يُعتمد سعر البيع التجريبي، يوضح المساعد ذلك ولا يعرض أو يقارن أي سعر لهذا المنتج.
 
 ## TC-FAQ-03 — Hours, delivery, contact, and escalation / الدوام والتوصيل والتواصل والتصعيد
 
