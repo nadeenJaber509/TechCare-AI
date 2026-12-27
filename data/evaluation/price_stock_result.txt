@@ -1,0 +1,36 @@
+﻿Product  Lang  Status          Details
+ACC-001  en    OK              said not in stock
+ACC-002  ar    OK              
+ACC-003  en    OK              
+ACC-004  ar    OK              
+ACC-005  en    OK              
+LAP-001  ar    OK              
+LAP-002  en    OK              said not in stock
+LAP-004  ar    OK              
+LAP-013  en    OK              
+LAP-014  ar    OK              
+PHN-001  en    OK              
+PHN-002  ar    OK              
+PHN-003  en    OK              
+PHN-004  ar    OK              
+PHN-005  en    OK              
+TAB-001  ar    OK              
+TAB-002  en    NOT_FOUND       
+TAB-003  ar    OK              
+TAB-004  en    OK              
+TAB-005  ar    OK              
+
+Details of the answers that were not exact:
+
+[TAB-002 en NOT_FOUND]
+  asked : How much is the Apple iPad Air 11-inch M2 Wi-Fi 128GB and is it in stock?
+  answer: 'Here is what I found:\n\n- **iPad Air 10.9 inch M1 Wi-Fi + Cellular 64GB**: TechCare demo selling price: 2530 ILS | fictional demo inventory: in stock: 6  \n  Apple M1 · RAM 8GB · 64GB storage · Connectivity: Wi-Fi + Cellular · Display: 10.9 in\n- **Apple iPad Air 11-inch M2 Wi-Fi 256GB**: TechCare demo selling price: 3025 ILS | fictional demo inventory: in stock: 5  \n  Apple M2 · RAM 8GB · 256GB stor'
+  trace : {"tool": "search_products", "arguments": {"query": "ipad air", "category": "tablet", "brand": "Apple", "in_stock_only": true}, "results": ["TAB-001", "TAB-005"], "recommendation": false, "comparison_eligible_count": null}
+
+Questions: 20 (10 English, 10 Arabic)
+Correct answers:             19/20   (17 exact price and stock, 2 correctly said 'not in stock' for stock 0)
+Wrong price or stock shown:  0/20   (target 0)
+Product not in the answer:   1/20   (the model searched for something else, or a guard blocked it)
+Provider still failing:      0/20   (rate limit or outage after 3 tries; not a data result)
+Other errors:                0/20
+Questions that needed a retry: 0/20

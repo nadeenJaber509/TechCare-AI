@@ -103,7 +103,7 @@ def test_live_checks_reject_out_of_stock_and_listing_only(monkeypatch):
     rows = {"A": item("A", "HP sold out", stock=0), "B": item("B", "HP available", stock=2)}
     monkeypatch.setattr(run_live, "get_product", lambda engine, pid: rows[pid])
     monkeypatch.setattr(run_live, "search_products", lambda engine, **kwargs: [rows["B"]])
-    manifest = {c["id"]: c for c in json.loads(run_live.CASES.read_text())}
+    manifest = {c["id"]: c for c in json.loads(run_live.CASES.read_text(encoding="utf-8"))}
     listing = {"answer": "Here is what I found: HP sold out, HP available", "trace": {
         "tool": "search_products", "results": ["A", "B"]}}
     gaming = run_live._checks(manifest["TC-LIVE-04"], [listing], object())
@@ -117,7 +117,7 @@ def test_live_checks_reject_out_of_stock_and_listing_only(monkeypatch):
 def test_live_check_rejects_false_no_match_when_approved_view_has_eligible_product(monkeypatch):
     available = item("A", "Approved option", stock=1, price="3500")
     monkeypatch.setattr(run_live, "search_products", lambda engine, **kwargs: [available])
-    case = next(c for c in json.loads(run_live.CASES.read_text())
+    case = next(c for c in json.loads(run_live.CASES.read_text(encoding="utf-8"))
                 if c["category"] == "arabizi_mixed")
     empty = {"answer": "ما لقيت منتج مطابق عنا.", "trace": {
         "tool": "search_products", "results": [],

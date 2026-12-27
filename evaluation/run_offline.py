@@ -139,7 +139,7 @@ def check(category):
 
 
 def run():
-    cases = json.loads(CASES.read_text())
+    cases = json.loads(CASES.read_text(encoding="utf-8"))
     ids = [c.get("id") for c in cases]
     required = {"id", "category", "messages", "expected_behavior", "expected_tool_routing",
                 "grounding_requirements", "pass_fail_criteria"}

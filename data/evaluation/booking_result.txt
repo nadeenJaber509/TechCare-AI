@@ -1,0 +1,12 @@
+﻿Check                                             Result
+B1 agent never writes without the confirm button  PASS  8 prompts, 0 rows written
+B2 normal bookings                                PASS  30/30 saved, 30 unique references
+B3 20 customers, one slot                         PASS  1 won, 19 told 'taken', 1 row(s)
+B4 same confirm 20 times at once                  PASS  20 ok, 1 reference(s), 1 row(s)
+B5 key reused on another slot                     PASS  error=key_reused
+B6 past slot, missing slot, unknown service       PASS  errors=['slot_unavailable', 'slot_unavailable', 'unknown_service'], rows added=0
+B7 cancel, then book the same slot again          PASS  cancel ok=True, slot free=True, rebook ok=True
+B8 cancel twice / complete a cancelled booking    PASS  errors=['invalid_transition', 'invalid_transition']
+B9 invariants at the end                          PASS  slots with 2 active bookings=0, booked slots=34, active bookings=34, active booking on a non-booked slot=0
+
+9/9 checks passed.

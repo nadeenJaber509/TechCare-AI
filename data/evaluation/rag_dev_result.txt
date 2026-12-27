@@ -1,0 +1,18 @@
+﻿Recall@3 en: 10/11
+Recall@3 ar: 10/11
+  MISS RAG-05 expected TC-RET-03 got ['TC-REP-01', 'TC-REP-03', 'TC-SAFE-02']
+  MISS RAG-06 expected TC-RET-03 got ['TC-SAFE-01', 'TC-SAFE-02', 'TC-REP-01']
+
+threshold  answerable_kept  unanswerable_rejected
+0.70       22/22            0/8
+0.72       22/22            0/8
+0.74       22/22            2/8
+0.76       22/22            2/8
+0.78       22/22            4/8
+0.80       22/22            5/8
+0.82       16/22            8/8
+0.84       8/22            8/8
+0.86       7/22            8/8
+0.88       2/22            8/8
+0.90       0/22            8/8
+0.92       0/22            8/8

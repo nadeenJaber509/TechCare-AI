@@ -1,0 +1,31 @@
+﻿...................................................................... [ 17%]
+.........................................................F.............. [ 36%]
+........................................................................ [ 54%]
+........................................................................ [ 72%]
+........................................................................ [ 90%]
+....................................                                     [100%]
+================================== FAILURES ===================================
+________________ test_live_flag_required_and_no_report_written ________________
+
+tmp_path = WindowsPath('C:/Users/Aorus/AppData/Local/Temp/pytest-of-Aorus/pytest-35/test_live_flag_required_and_no0')
+
+    def test_live_flag_required_and_no_report_written(tmp_path):
+        output = tmp_path / "report.json"
+        done = subprocess.run([sys.executable, "evaluation/run_live.py", "--case-id", "TC-LIVE-03",
+                               "--output", str(output)],
+                              cwd=ROOT, capture_output=True, text=True, env={"PYTHONPATH": str(ROOT), **{k: v for k, v in os.environ.items() if k == "SYSTEMROOT"}})
+>       assert done.returncode == 2
+E       assert 1 == 2
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\Aorus\\PycharmProjects\\TrainingProject\\TechCare-AI\\.venv\\Scripts\\python.exe', ...r\n    raise RuntimeError("Could not determine home directory.")\nRuntimeError: Could not determine home directory.\n').returncode
+
+tests\test_live_evaluation.py:22: AssertionError
+============================== warnings summary ===============================
+tests/test_conversations.py: 50 warnings
+tests/test_grounding_regression.py: 14 warnings
+  C:\Users\Aorus\PycharmProjects\TrainingProject\TechCare-AI\.venv\Lib\site-packages\sqlalchemy\engine\default.py:1192: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+    cursor.execute(statement, parameters)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_live_evaluation.py::test_live_flag_required_and_no_report_written
+1 failed, 393 passed, 64 warnings, 2 subtests passed in 204.28s (0:03:24)

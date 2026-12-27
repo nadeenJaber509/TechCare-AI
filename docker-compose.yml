@@ -1,0 +1,30 @@
+# MySQL for TechCare AI (training prototype, fictional store).
+#
+#   1. Put this line in your local .env (it is git-ignored). Use the SAME password inside
+#      TECHCARE_DATABASE_URL:
+#        TECHCARE_MYSQL_ROOT_PASSWORD=your-local-password
+#   2. docker compose up -d
+#   3. python -m scripts.setup_demo
+#
+# The port is bound to 127.0.0.1 only. Do not expose this database to a network.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: techcare-mysql-compose
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${TECHCARE_MYSQL_ROOT_PASSWORD:?Set TECHCARE_MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: techcare
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - techcare_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  techcare_mysql_data:

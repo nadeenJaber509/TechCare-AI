@@ -93,7 +93,7 @@ def test_repeated_listing_fails_live_comparative_check():
 def test_live_03_scores_repeated_second_listing_as_failure(monkeypatch):
     products = [product("A", "Office laptop"), product("B", "Gaming laptop")]
     monkeypatch.setattr(run_live, "get_product", lambda engine, pid: next(p for p in products if p.product_id == pid))
-    case = next(c for c in __import__("json").loads(run_live.CASES.read_text()) if c["id"] == "TC-LIVE-03")
+    case = next(c for c in __import__("json").loads(run_live.CASES.read_text(encoding="utf-8")) if c["id"] == "TC-LIVE-03")
     listing = "Here is what I found:\n- **Office laptop**: 3600 ILS\n- **Gaming laptop**: 3600 ILS"
     turns = [{"answer": listing, "trace": {"tool": "search_products", "results": ["A", "B"]}},
              {"answer": listing, "trace": {"tool": "search_products", "results": ["A", "B"]}}]

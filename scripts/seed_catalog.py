@@ -53,7 +53,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"IMPORT REJECTED (rolled back)\n{exc}", file=sys.stderr)
         return 3
     print("Import complete:\n" + report.summary())
-    print("Note: all products imported with team_approved = FALSE until reviewed.")
+    print("Note: new products start with team_approved = FALSE. Products that are already verified keep "
+          "their approval. Demo selling prices are approved separately.")
     return 0
 
 
