@@ -64,6 +64,12 @@ pip install -r requirements.txt
 docker run --name techcare-mysql -e MYSQL_ROOT_PASSWORD=<your-password> -e MYSQL_DATABASE=techcare -p 127.0.0.1:3306:3306 -d mysql:8.4
 ```
 
+Then create the throwaway test database. Tests need it.
+
+```powershell
+docker exec techcare-mysql mysql -uroot -p<your-password> -e "CREATE DATABASE IF NOT EXISTS techcare_test CHARACTER SET utf8mb4"
+```
+
 `docker-compose.yml` is also in the repository. It has **not been tested yet**. Use the command above.
 
 **3. Create `.env`.** Copy `.env.example` to `.env`. Fill in the values. `.env` is git-ignored. Never commit it.
@@ -75,6 +81,8 @@ docker run --name techcare-mysql -e MYSQL_ROOT_PASSWORD=<your-password> -e MYSQL
 | `GROQ_API_KEY` | Needed for the chat model and for voice. |
 | `GEMINI_API_KEY` | Optional. Only for the model testing lab. |
 | `TECHCARE_STAFF_PASSWORD` | Staff page password. At least 8 characters. |
+
+**Warning:** a variable already set in your PowerShell session beats `.env`. If `TECHCARE_DATABASE_URL` is set from an older project, the app talks to that database. Check with `$env:TECHCARE_DATABASE_URL`. Clear it with `Remove-Item Env:TECHCARE_DATABASE_URL`.
 
 **4. Load the demo data.** Safe to run again.
 
@@ -102,13 +110,16 @@ streamlit run staff_app.py --server.address 127.0.0.1 --server.port 8502
 
 ## Tests
 
-Run all tests. They need `TECHCARE_TEST_DATABASE_URL`.
+Run all tests. They need `TECHCARE_TEST_DATABASE_URL` in the PowerShell session. pytest does not read `.env` by itself. Without it, 108 tests are skipped.
+
+Load `.env` into this session, then run the tests:
 
 ```powershell
+Get-Content .env | ForEach-Object { if ($_ -match '^\s*([^#=\s]+)\s*=\s*(.*)\s*$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim('"').Trim("'"), 'Process') } }
 python -m pytest -q
 ```
 
-Last full run on Windows: **394 passed**, 0 failed.
+Last full run on a clean clone on Windows: **395 passed**, 0 failed, 0 skipped. It takes about 3 minutes.
 
 ## Evaluation
 

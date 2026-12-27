@@ -22,7 +22,7 @@ tags: [techcare, evaluation, capstone]
 | Repair booking safety | **9/9** checks passed | 9 scripted checks |
 | Negative cases (agent) | **15/15** passed | 15 cases, 7 in Arabic |
 | Provider errors | **11/11** passed | 11 tests |
-| Full test suite | **393 passed, 1 failed**, 0 skipped | 394 tests |
+| Full test suite | **395 passed**, 0 failed, 0 skipped | 395 tests, clean clone |
 | Speech to text, Arabic | WER **16%**, CER **2.3%** | 5 sentences only |
 
 **Main weakness:** retrieval drops from 91% (development questions) to 71% (new questions) at k=3. The similarity threshold of 0.80 does not separate answerable from unanswerable questions.
@@ -92,6 +92,12 @@ The chat uses k=5. The figure that matches the product is 86% on the new set.
 > The lowest score of an answerable question is 0.801.
 > The ranges overlap. A higher threshold, 0.82, would drop 6 of 22 development questions.
 > The threshold was not changed after seeing these numbers.
+
+> [!note] After the TC-FAQ-02 text fix
+> The wording of TC-FAQ-02 was corrected after these numbers. Both sets were measured again.
+> Development set: Recall@3 20/22, same as before.
+> New set: Recall@1 36%, Recall@3 71%, Recall@5 86%, same as before.
+> The official figures above are the ones measured first. The fix did not change retrieval.
 
 **What the customer saw in a manual check (3 questions, not a rate)**
 
@@ -168,11 +174,11 @@ Tests for the voice code: 23, with a fake network.
 
 ## 7. Test suite
 
-`pytest -q` on Windows, MySQL 8.4 in Docker, Python 3.12: **393 passed, 1 failed, 0 skipped** in 213 s.
+`pytest -q` on Windows, MySQL 8.4 in Docker, Python 3.12, **clean clone of the branch**: **395 passed, 0 failed, 0 skipped** in 185 s.
 
-The failure is `test_live_flag_required_and_no_report_written`. The subprocess in the test has no `SYSTEMROOT` on Windows. It is a test problem on Windows, not a product problem. It is not fixed.
+An earlier run had one failure: `test_live_flag_required_and_no_report_written`. The test starts a subprocess with a minimal environment. On Windows that subprocess needs `SYSTEMROOT` and the user-profile variables. The test was fixed to pass them. This was a test problem, not a product problem.
 
-Zero skipped means the database tests ran.
+Zero skipped means the database tests ran. Without `TECHCARE_TEST_DATABASE_URL` in the session, 108 tests are skipped.
 
 ## 8. Known limitations
 
