@@ -26,9 +26,11 @@ from backend.agent.product_context import (
 )
 from booking_form import open_booking, render_booking  # noqa: E402
 from ticket_form import open_ticket, render_ticket  # noqa: E402
+from voice_panel import render_voice_panel  # noqa: E402
 
 
 MIN_SIMILARITY = 0.80   # chosen on the 30 development questions (scripts/eval_rag.py)
+MAX_QUESTION_CHARS = 1000   # a normal question is 50 to 200 characters
 
 
 @st.cache_resource
@@ -43,7 +45,7 @@ def load_agent():
                        partial(retriever.retrieve_policy, k=5), partial(get_product, engine()))
 
 
-APP_CSS = Path(__file__).with_name("chat_theme.css").read_text()
+APP_CSS = Path(__file__).with_name("chat_theme.css").read_text(encoding="utf-8")
 
 
 def show(text: str, key: str) -> None:
@@ -233,31 +235,15 @@ with header:
         unsafe_allow_html=True,
     )
 with status:
-    st.markdown('<div class="tc-status"><i></i>Demo · Text chat</div>', unsafe_allow_html=True)
+    st.markdown('<div class="tc-status"><i></i>Demo · Text + voice input</div>', unsafe_allow_html=True)
 with voice_action:
     with st.container(key="voice-action"):
-        if st.button("🎙 Start Voice Call", use_container_width=True):
+        if st.button("🎙 Voice input", use_container_width=True):
             st.session_state["voice_preview_open"] = True
 st.markdown('<div class="tc-header-divider"></div>', unsafe_allow_html=True)
 
 if st.session_state.get("voice_preview_open"):
-    with st.container(key="voice-panel"):
-        st.markdown(
-            '<div class="tc-voice-label">Voice call preview · Not connected</div>'
-            '<div class="tc-voice-title">Voice workspace</div>'
-            '<p class="tc-voice-copy">The voice backend is not connected yet. No audio is being captured or processed.'
-            '<span dir="rtl">الخدمة الصوتية غير متصلة بعد. لا يتم التقاط الصوت أو معالجته.</span></p>'
-            '<span class="tc-voice-state">○ Call status: preview only</span>',
-            unsafe_allow_html=True,
-        )
-        mic, speaker, end = st.columns([1, 1, 1])
-        mic.button("🎙 Microphone · Off", disabled=True, use_container_width=True)
-        speaker.button("🔊 Speaker · Off", disabled=True, use_container_width=True)
-        with end:
-            with st.container(key="end-call"):
-                if st.button("End Call", use_container_width=True):
-                    st.session_state["voice_preview_open"] = False
-                    st.rerun()
+    render_voice_panel(queue_prompt)
 
 with st.container(key="conversation-panel"):
     st.markdown('<div class="tc-thread-label">Conversation / المحادثة</div>', unsafe_allow_html=True)
@@ -265,9 +251,13 @@ with st.container(key="conversation-panel"):
     # chat_input returns, so a pending reply never escapes to the page below.
     thread = st.container(key="conversation-thread")
     actions = st.container(key="conversation-actions")
-    typed_question = st.chat_input("اكتب سؤالك / Ask a question")
+    typed_question = st.chat_input("اكتب سؤالك / Ask a question", max_chars=MAX_QUESTION_CHARS)
 
     question = st.session_state.pop("queued_prompt", None) or typed_question
+    if question and len(question) > MAX_QUESTION_CHARS:   # voice text and shortcuts skip the input limit
+        st.warning(f"الرسالة طويلة. اختصرها لأقل من {MAX_QUESTION_CHARS} حرف.\n\n"
+                   f"The message is too long. Please keep it under {MAX_QUESTION_CHARS} characters.")
+        question = None
     if question:
         if st.session_state.get("pending_question") != question:
             st.session_state["pending_question"] = question
