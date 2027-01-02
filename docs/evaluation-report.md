@@ -22,8 +22,8 @@ tags: [techcare, evaluation, capstone]
 | Repair booking safety | **9/9** checks passed | 9 scripted checks |
 | Negative cases (agent) | **15/15** passed | 15 cases, 7 in Arabic |
 | Provider errors | **11/11** passed | 11 tests |
-| Full test suite | **395 passed**, 0 failed, 0 skipped | 395 tests, clean clone |
-| Speech to text, Arabic | WER **16%**, CER **2.3%** | 5 sentences only |
+| Full test suite | **415 passed**, 0 failed, 0 skipped | Latest macOS delivery-branch run |
+| Speech to text, Arabic | WER **16.1%**, CER **2.3%** | 5 sentences only |
 
 **Main weakness:** retrieval drops from 91% (development questions) to 71% (new questions) at k=3. The similarity threshold of 0.80 does not separate answerable from unanswerable questions.
 
@@ -101,6 +101,8 @@ The chat uses k=5. The figure that matches the product is 86% on the new set.
 
 **What the customer saw in a manual check (3 questions, not a rate)**
 
+This is a separate three-question manual spot check. The measured RAG datasets contain 30 development questions in `data/evaluation/rag_questions.csv` and 20 hold-out questions in `data/evaluation/rag_questions_holdout.csv`; the three replies below are not the size of either dataset.
+
 | Question | Reply | Verdict |
 |---|---|---|
 | Can you promise that Samsung gives two years on this tablet? | "I do not have confirmed information about this in the store policies." | safe |
@@ -155,7 +157,7 @@ Nine scripted checks on MySQL 8.4 (`scripts/eval_booking.py`). All passed.
 | Measure | Value |
 |---|---|
 | Sentences | 5 |
-| WER | 16% (5 word errors in 31 words) |
+| WER | 16.1% (5 word errors in 31 words) |
 | CER | 2.3% |
 
 **Errors:**
@@ -191,7 +193,7 @@ Zero skipped means the database tests ran. Without `TECHCARE_TEST_DATABASE_URL` 
 - **Staff page.** One shared password, not tied to a person. Local use only. The limit of 5 wrong tries resets when the page reloads.
 - **Out-of-stock products.** When the customer asks for price and stock together, an out-of-stock product may be left out of the answer.
 - **Demo data.** All prices and stock are fictional demo values. The store sells nothing.
-- **Not tested:** Docker Compose, a clean `git clone`, a second machine, the real Groq 429 response shape, Windows on a clean database.
+- **Remaining validation:** a second machine, a clean clone of the latest delivery branch, and the real Groq 429 response shape.
 
 ## 9. How to reproduce
 
@@ -210,3 +212,20 @@ python -m scripts.eval_stt data/evaluation/stt_sentences.csv
 ```
 
 Result files are in `data/evaluation/`.
+
+
+## Final delivery verification — January 2, 2027
+
+- Full test suite: 415 passed, 0 failed, 0 skipped.
+- Subtests: 2 passed.
+- Runtime: 46.34 seconds.
+- Warnings: 64 dependency deprecation warnings.
+- Dataset structural validation: 180/180.
+- Deterministic behavioral evaluation: 72/72.
+- Remaining 108 dataset cases: structural validation only.
+- Full live LLM dataset evaluation: not run.
+- Docker Compose deployment: verified locally.
+- Product follow-up regression: fixed and retested.
+- Staff dashboard: verified after rebuild.
+- Database persistence: confirmed by the tester.
+- Second-machine verification: pending.

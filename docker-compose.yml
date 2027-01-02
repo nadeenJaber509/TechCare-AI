@@ -1,23 +1,15 @@
-# MySQL for TechCare AI (training prototype, fictional store).
-#
-#   1. Put this line in your local .env (it is git-ignored). Use the SAME password inside
-#      TECHCARE_DATABASE_URL:
-#        TECHCARE_MYSQL_ROOT_PASSWORD=your-local-password
-#   2. docker compose up -d
-#   3. python -m scripts.setup_demo
-#
-# The port is bound to 127.0.0.1 only. Do not expose this database to a network.
+# Local TechCare demo stack. Ports bind to localhost; data survives container restarts.
+# Run with a private .env or --env-file containing the root and staff passwords.
 services:
   mysql:
     image: mysql:8.4
-    container_name: techcare-mysql-compose
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${TECHCARE_MYSQL_ROOT_PASSWORD:?Set TECHCARE_MYSQL_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: techcare
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:${TECHCARE_MYSQL_HOST_PORT:-3306}:3306"
     volumes:
       - techcare_mysql_data:/var/lib/mysql
     healthcheck:
@@ -25,6 +17,60 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+      start_period: 20s
+
+  setup:
+    build: .
+    image: techcare-ai:local
+    restart: "no"
+    command: ["python", "-m", "scripts.setup_demo"]
+    environment:
+      TECHCARE_DATABASE_URL: mysql+pymysql://root:${TECHCARE_MYSQL_ROOT_PASSWORD:?Set TECHCARE_MYSQL_ROOT_PASSWORD in .env}@mysql:3306/techcare?charset=utf8mb4
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  chat:
+    build: .
+    image: techcare-ai:local
+    restart: unless-stopped
+    command: ["streamlit", "run", "chat_app.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true"]
+    environment:
+      TECHCARE_DATABASE_URL: mysql+pymysql://root:${TECHCARE_MYSQL_ROOT_PASSWORD:?Set TECHCARE_MYSQL_ROOT_PASSWORD in .env}@mysql:3306/techcare?charset=utf8mb4
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    ports:
+      - "127.0.0.1:${TECHCARE_CHAT_HOST_PORT:-8501}:8501"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  staff:
+    build: .
+    image: techcare-ai:local
+    restart: unless-stopped
+    command: ["streamlit", "run", "staff_app.py", "--server.address", "0.0.0.0", "--server.port", "8502", "--server.headless", "true"]
+    environment:
+      TECHCARE_DATABASE_URL: mysql+pymysql://root:${TECHCARE_MYSQL_ROOT_PASSWORD:?Set TECHCARE_MYSQL_ROOT_PASSWORD in .env}@mysql:3306/techcare?charset=utf8mb4
+      TECHCARE_STAFF_PASSWORD: ${TECHCARE_STAFF_PASSWORD:?Set TECHCARE_STAFF_PASSWORD in .env}
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    ports:
+      - "127.0.0.1:${TECHCARE_STAFF_HOST_PORT:-8502}:8502"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8502/_stcore/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
 
 volumes:
   techcare_mysql_data:

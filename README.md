@@ -70,7 +70,21 @@ Then create the throwaway test database. Tests need it.
 docker exec techcare-mysql mysql -uroot -p<your-password> -e "CREATE DATABASE IF NOT EXISTS techcare_test CHARACTER SET utf8mb4"
 ```
 
-`docker-compose.yml` is also in the repository. It has **not been tested yet**. Use the command above.
+Alternatively, `docker-compose.yml` starts MySQL, loads the fictional demo catalog,
+and runs the chat and staff pages. Set `TECHCARE_MYSQL_ROOT_PASSWORD` and
+`TECHCARE_STAFF_PASSWORD` in your private `.env` before running:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+docker compose down
+```
+
+Open chat at `http://127.0.0.1:8501` and staff at `http://127.0.0.1:8502`.
+Compose binds all ports to localhost and keeps MySQL data in a named volume.
+`docker compose down` keeps that volume; do not add `-v` when preserving demo records.
+Use an alphanumeric MySQL password so it can also appear in the container's
+database URL. Do not run database integration tests against this demo database.
 
 **3. Create `.env`.** Copy `.env.example` to `.env`. Fill in the values. `.env` is git-ignored. Never commit it.
 
@@ -81,10 +95,21 @@ docker exec techcare-mysql mysql -uroot -p<your-password> -e "CREATE DATABASE IF
 | `GROQ_API_KEY` | Needed for the chat model and for voice. |
 | `GEMINI_API_KEY` | Optional. Only for the model testing lab. |
 | `TECHCARE_STAFF_PASSWORD` | Staff page password. At least 8 characters. |
+| `TECHCARE_MYSQL_ROOT_PASSWORD` | Root password for the Compose MySQL container. |
+
+For Compose, the MySQL root and staff passwords are required. Set `GROQ_API_KEY`
+to use chat and voice; without it, those requests cannot reach the models. The
+project's Groq **Allowed Models** must include `openai/gpt-oss-120b` for chat and
+`whisper-large-v3` for voice (the configured defaults). If voice returns HTTP 403
+with `model_permission_blocked_project`, enable `whisper-large-v3` for the Groq
+project that owns the key. A valid key alone does not grant model access. Keep
+keys and passwords in the private `.env`, and use fictional customer details in demos.
 
 **Warning:** a variable already set in your PowerShell session beats `.env`. If `TECHCARE_DATABASE_URL` is set from an older project, the app talks to that database. Check with `$env:TECHCARE_DATABASE_URL`. Clear it with `Remove-Item Env:TECHCARE_DATABASE_URL`.
 
-**4. Load the demo data.** Safe to run again.
+**4. Load the demo data if you used the standalone `docker run` command.**
+Compose runs this step automatically after MySQL is healthy. The setup script is safe
+to run again.
 
 ```powershell
 python -m scripts.setup_demo
@@ -121,6 +146,11 @@ python -m pytest -q
 
 Last full run on a clean clone on Windows: **395 passed**, 0 failed, 0 skipped. It takes about 3 minutes.
 
+Latest delivery-branch verification on macOS, Python 3.12 and MySQL 8.4:
+**415 passed**, 0 failed, 0 skipped, 2 subtests passed in 46.34 seconds.
+64 dependency deprecation warnings were reported.
+
+
 ## Evaluation
 
 Full results are in [`docs/evaluation-report.md`](docs/evaluation-report.md). Raw outputs are in `data/evaluation/`.
@@ -152,6 +182,9 @@ Full results are in [`docs/evaluation-report.md`](docs/evaluation-report.md). Ra
 **Staff page.** One shared password. Changes are not tied to a person.
 
 **Conversation ownership.** Demo mode keeps a random owner token in the browser session. After a refresh, old chats can be unreachable. See the OIDC section below.
+
+For a fake-data, end-to-end demo and a second-machine checklist, see
+[`docs/delivery-validation.md`](docs/delivery-validation.md). Spoken replies remain out of scope.
 
 ## Conversation memory and OIDC
 

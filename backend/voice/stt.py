@@ -36,7 +36,7 @@ Post = Callable[[str, dict, bytes], bytes]
 class Transcript(BaseModel):
     ok: bool
     text: str = ""
-    # empty | too_large | too_short | silent | no_key | bad_key | rate_limit | network
+    # empty | too_large | too_short | silent | no_key | bad_key | model_permission | rate_limit | network
     # | service_error | bad_response | no_speech
     error: str | None = None
 
@@ -101,7 +101,16 @@ def transcribe(audio: bytes, language: str | None = "ar", post: Post = _post) ->
     try:
         raw = post(STT_URL, headers, body)
     except HTTPError as error:
-        reason = {401: "bad_key", 403: "bad_key", 429: "rate_limit"}.get(error.code, "service_error")
+        reason = {401: "bad_key", 429: "rate_limit"}.get(error.code, "service_error")
+        if error.code == 403:
+            # Only the provider's machine-readable code is used. Never show its raw response.
+            try:
+                payload = json.load(error)
+                code = payload.get("error", {}).get("code")
+            except (ValueError, TypeError, AttributeError, OSError):
+                code = None
+            reason = ("model_permission" if code == "model_permission_blocked_project" else
+                      "bad_key" if code == "invalid_api_key" else "service_error")
         return Transcript(ok=False, error=reason)
     except (URLError, TimeoutError, OSError):
         return Transcript(ok=False, error="network")

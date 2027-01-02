@@ -97,7 +97,11 @@ def bookings_tab() -> None:
                    "Device": r.device, **contact_columns(r.contact),
                    "Created": local_time(r.created_at)} for r in rows],
                  hide_index=True, width="stretch")
-    picked = st.selectbox("Open a booking", [r.request_id for r in rows], key="booking_pick",
+    ids = [r.request_id for r in rows]
+    previous = st.session_state.get("booking_selected_id")
+    picked = st.selectbox("Open a booking", ids, index=ids.index(previous) if previous in ids else 0,
+                          key="booking_pick" if not st.session_state.get("booking_pick_version")
+                          else f"booking_pick_{st.session_state['booking_pick_version']}",
                           format_func=lambda i: next(f"#{r.request_id}  {r.reference}  ({r.status})"
                                                      for r in rows if r.request_id == i))
     booking = get_booking(engine(), picked)
@@ -125,11 +129,17 @@ def bookings_tab() -> None:
     done, cancel = st.columns(2)
     if done.button("Mark as completed", key=f"{key}_done", width="stretch"):
         result = set_booking_status(engine(), booking.request_id, "completed")
+        if result.ok:
+            st.session_state["booking_selected_id"] = booking.request_id
+            st.session_state["booking_pick_version"] = st.session_state.get("booking_pick_version", 0) + 1
         flash("success" if result.ok else "error",
               "Booking marked as completed." if result.ok else ERRORS[result.error])
     sure = cancel.checkbox("Yes, cancel this booking and free its time slot", key=f"{key}_sure")
     if cancel.button("Cancel booking", key=f"{key}_cancel", disabled=not sure, width="stretch"):
         result = set_booking_status(engine(), booking.request_id, "cancelled")
+        if result.ok:
+            st.session_state["booking_selected_id"] = booking.request_id
+            st.session_state["booking_pick_version"] = st.session_state.get("booking_pick_version", 0) + 1
         flash("success" if result.ok else "error",
               "Booking cancelled. The time slot is free again." if result.ok else ERRORS[result.error])
 
@@ -155,9 +165,12 @@ def tickets_tab() -> None:
     field("Reason", ticket.reason, f"{key}_reason")
     field("Details", ticket.summary, f"{key}_summary", long=True)
     new = st.selectbox("Change status to", TICKET_STATUSES, index=TICKET_STATUSES.index(ticket.status),
-                       key=f"{key}_new")
+                       key=f"{key}_new" if not st.session_state.get("ticket_status_version")
+                       else f"{key}_new_{st.session_state['ticket_status_version']}")
     if st.button("Save status", key=f"{key}_save", disabled=new == ticket.status):
         result = set_ticket_status(engine(), ticket.ticket_id, new)
+        if result.ok:
+            st.session_state["ticket_status_version"] = st.session_state.get("ticket_status_version", 0) + 1
         flash("success" if result.ok else "error",
               f"Ticket #{ticket.ticket_id} is now {new}." if result.ok else ERRORS[result.error])
 
@@ -186,7 +199,7 @@ def summary_counts() -> None:
 
 try:
     summary_counts()
-    bookings, tickets = st.tabs(["Repair bookings", "Support tickets"])
+    bookings, tickets = st.tabs(["Repair bookings", "Support tickets"], key="staff_tabs", on_change="rerun")
     with bookings:
         bookings_tab()
     with tickets:

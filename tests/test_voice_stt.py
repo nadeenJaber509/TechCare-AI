@@ -108,6 +108,19 @@ def test_service_failures_are_returned_not_raised(failure, expected):
     assert (result.ok, result.error) == (False, expected)
 
 
+@pytest.mark.parametrize("status, code, expected", [
+    (403, "model_permission_blocked_project", "model_permission"),
+    (403, "invalid_api_key", "bad_key"),
+    (403, "other_permission_error", "service_error"),
+])
+def test_403_uses_provider_error_code_without_exposing_response(status, code, expected):
+    body = json.dumps({"error": {"code": code, "message": "private provider detail"}}).encode()
+    failure = HTTPError("u", status, "forbidden", {}, io.BytesIO(body))
+    result = transcribe(make_wav(), "en", FakePost(error=failure))
+    assert (result.ok, result.error) == (False, expected)
+    assert "private provider detail" not in str(result)
+
+
 @pytest.mark.parametrize("reply, expected", [
     (b"<html>oops</html>", "bad_response"),
     (b'{"nothing": 1}', "bad_response"),

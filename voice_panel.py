@@ -19,6 +19,8 @@ MESSAGES = {   # error -> (English, Arabic)
     "silent": ("I could not hear anything. Check the microphone.", "ما سمعت صوت. تأكد من المايكروفون."),
     "no_key": ("Voice input is not set up on this computer.", "الصوت غير مفعّل على هذا الجهاز."),
     "bad_key": ("Voice input is not set up on this computer.", "الصوت غير مفعّل على هذا الجهاز."),
+    "model_permission": ("Voice input is unavailable because this project's speech model is not enabled. Ask the project administrator to enable it.",
+                         "الإدخال الصوتي غير متاح لأن نموذج تحويل الصوت غير مفعّل للمشروع. اطلب من مسؤول المشروع تفعيله."),
     "rate_limit": ("Too many requests. Wait a minute and try again.", "طلبات كثيرة. استنى دقيقة وجرّب."),
     "network": ("Could not reach the speech service.", "ما قدرت أوصل لخدمة الصوت."),
     "service_error": ("The speech service had a problem.", "صار خلل بخدمة الصوت."),

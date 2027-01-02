@@ -68,6 +68,15 @@
 .tc-voice-state { display: inline-block; border-radius: 999px; border: 1px solid #52828a; color: #a9ded5; padding: .28rem .58rem; font-size: 11px; font-weight: 700; }
 [class*="st-key-voice-panel"] [data-testid="stButton"] button { width: 100%; border-radius: 10px; min-height: 36px; font-weight: 700; }
 [class*="st-key-voice-panel"] [data-testid="stButton"] button:disabled { color: #9aafba; background: #244457; border-color: #386074; opacity: 1; }
+[class*="st-key-voice-panel"] [data-testid="stWidgetLabel"],
+[class*="st-key-voice-panel"] [data-testid="stRadio"] label,
+[class*="st-key-voice-panel"] [data-testid="stAudioInput"] label { color: #e5f4f6; }
+[class*="st-key-voice-panel"] [data-testid="stTextArea"] textarea { background: #102b3c; color: #f3fbfd; caret-color: #8af0da; border-color: #5b8995; }
+[class*="st-key-voice-panel"] [data-testid="stTextArea"] textarea:focus { color: #fff; border-color: #7de2d0; }
+[class*="st-key-voice-panel"] [class*="st-key-voice-discard"] button,
+[class*="st-key-voice-panel"] [class*="st-key-voice-close"] button { background: #244759; border: 1px solid #6b9aa5; color: #f0f9fa; }
+[class*="st-key-voice-panel"] [class*="st-key-voice-discard"] button:hover,
+[class*="st-key-voice-panel"] [class*="st-key-voice-close"] button:hover { background: #316174; color: #fff; }
 [class*="st-key-voice-panel"] [class*="st-key-end-call"] button { color: #ffd5d5; background: #753841; border-color: #a3545a; }
 
 /* Conversation is the visual center. Streamlit still owns all interactive elements. */

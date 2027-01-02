@@ -227,3 +227,6 @@ __marimo__/
 !.env.example
 # JetBrains IDE settings (PyCharm)
 .idea/
+
+# Private environment files
+*.env

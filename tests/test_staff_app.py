@@ -148,6 +148,38 @@ def test_ticket_status_change_from_the_page(app_env, db):
         assert conn.execute(text("SELECT status FROM staff_tickets")).scalar_one() == "resolved"
 
 
+def test_ticket_can_close_after_in_progress_and_status_selector_refreshes(app_env, db):
+    ticket = StaffTicketCreate(session_id=uuid.uuid4(), reason="human requested",
+                               summary="Customer: Demo\nIssue: Follow-up")
+    assert create_support_ticket(db, ticket, new_idempotency_key()).ok
+    at = signed_in_app(app_env, db)
+    ticket_id = at.selectbox(key="ticket_pick").value
+    at.selectbox(key=f"ticket_{ticket_id}_new").select("in_progress")
+    at.run()
+    at.button(key=f"ticket_{ticket_id}_save").click()
+    at.run()
+    assert at.selectbox(key=f"ticket_{ticket_id}_new_1").value == "in_progress"
+    at.selectbox(key=f"ticket_{ticket_id}_new_1").select("resolved")
+    at.run()
+    at.button(key=f"ticket_{ticket_id}_save").click()
+    at.run()
+    assert at.selectbox(key=f"ticket_{ticket_id}_new_2").value == "resolved"
+    with db.connect() as conn:
+        assert conn.execute(text("SELECT status FROM staff_tickets")).scalar_one() == "resolved"
+
+
+def test_booking_picker_label_refreshes_after_completion(app_env, db):
+    book(db, prepare(db)[0].slot_id)
+    at = signed_in_app(app_env, db)
+    request_id = at.selectbox(key="booking_pick").value
+    at.button(key=f"booking_{request_id}_done").click()
+    at.run()
+    picker = at.selectbox(key="booking_pick_1")
+    assert picker.value == request_id
+    assert "completed" in picker.options[0] if isinstance(picker.options[0], str) else True
+    assert at.text_input(key=f"booking_{request_id}_status_completed").value == "completed"
+
+
 def test_customer_text_is_never_rendered_as_markdown_or_html(app_env, db):
     payload = "<script>alert(1)</script> <img src=x onerror=alert(2)>"
     book(db, prepare(db)[0].slot_id, problem=payload)

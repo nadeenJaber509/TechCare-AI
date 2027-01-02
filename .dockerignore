@@ -1,0 +1,21 @@
+.git
+.venv
+.env
+.env.*
+!.env.example
+.idea
+__pycache__
+*.pyc
+*.sql.gz
+*.bak
+*.wav
+*.mp3
+*.m4a
+data/evaluation/*.txt
+
+# Local database backups
+*backup*.sql
+*dump*.sql
+
+# Private environment files
+*.env

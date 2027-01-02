@@ -87,8 +87,19 @@ def restore_product_ids(messages: list[dict], lookup) -> list[str]:
     return [pid for pid in dict.fromkeys(ids[:10]) if lookup(pid) is not None]
 
 
+_PRODUCT_REFERENCE = re.compile(
+    r"\b(?:is|was|can|could|does|would|will|has|should)\s+"
+    r"(?:it|this|that)(?:\s+(?:laptop|device|phone|tablet|product|model|one))?"
+    r"\s+(?:suitable|good|better|enough|run|handle|support|work|have|be|recommended)\b",
+    re.I,
+)
+
+
 def is_product_followup(question: str) -> bool:
-    return bool(FOLLOW_UP.search(question))
+    return bool(
+        FOLLOW_UP.search(question)
+        or _PRODUCT_REFERENCE.search(question)
+    )
 
 
 def recommend_from_context(llm, question: str, products: list[Product]) -> str:
@@ -154,6 +165,24 @@ def recommend_from_context(llm, question: str, products: list[Product]) -> str:
         other_detail = ", ".join(other_facts + [other_stock])
         comparison = (f" مقارنةً بـ **{other.display_name}** ({other_detail})." if ar
                       else f" Compared with **{other.display_name}** ({other_detail}).")
+    if len(products) == 1 and best.category == "laptop":
+        programming = bool(re.search(
+            r"programming|coding|python|developer|برمج|بايثون", q
+        ))
+        if programming and (best.ram_gb or 0) >= 16:
+            caveat += (
+                " الذاكرة مناسبة مبدئياً للبرمجة العامة."
+                if ar else
+                " The recorded RAM is generally suitable for everyday programming."
+            )
+        if ai and not gpu(best):
+            caveat += (
+                " يمكن استخدام أدوات الذكاء الاصطناعي السحابية، "
+                "لكن لا يمكن تأكيد ملاءمته لتدريب النماذج الثقيلة محلياً."
+                if ar else
+                " Cloud-based AI development is an option, but suitability "
+                "for heavy local model training is not confirmed."
+            )
     if re.search(r"battery|بطاري", q):
         caveat += " عمر البطارية غير معروف من البيانات المتاحة." if ar else " Battery life is not recorded."
     if re.search(r"price|cost|سعر|se3er", q):
